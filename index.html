@@ -1,1 +1,406 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ContentPilot AI</title>
+<style>
+:root {
+  --bg:#0b1020;
+  --panel:#151d32;
+  --panel2:#1d2942;
+  --accent:#7c6cff;
+  --text:#f5f6ff;
+  --muted:#9ca9c2;
+  --green:#36d6a0;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:22px 18px;
+  background:#111a2d;
+  border-bottom:1px solid #26334c;
+  position:sticky;top:0;z-index:5;
+}
+.brand{font-size:23px;font-weight:bold}
+.brand span{color:var(--accent)}
+header p{margin:6px 0 0;color:var(--muted);font-size:12px}
+.container{max-width:850px;margin:auto;padding:18px}
+.hero{padding:24px 4px}
+.hero h1{font-size:30px;margin:0 0 10px}
+.hero h1 span{color:var(--accent)}
+.hero p{color:var(--muted);line-height:1.6}
+.card{
+  background:var(--panel);
+  border:1px solid #293651;
+  border-radius:16px;
+  padding:18px;margin-bottom:15px;
+}
+h2{font-size:18px;margin:0 0 15px}
+label{display:block;font-size:13px;margin:12px 0 7px;color:#c6cde0}
+input,textarea,select{
+  width:100%;padding:13px;border-radius:10px;
+  border:1px solid #34415c;background:#0e172a;
+  color:white;font-size:15px;outline:none;
+}
+textarea{resize:vertical;min-height:90px}
+button{
+  border:0;border-radius:10px;padding:12px 16px;
+  background:var(--accent);color:white;font-weight:bold;
+  font-size:14px;cursor:pointer;
+}
+button:active{transform:scale(.98)}
+.full{width:100%;margin-top:13px}
+.secondary{background:var(--panel2)}
+.result{
+  background:#0d1629;border:1px solid #34415c;
+  border-radius:10px;padding:14px;margin-top:14px;
+  white-space:pre-wrap;line-height:1.6;min-height:45px;
+  overflow-wrap:anywhere;
+}
+.tabs{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:9px;margin-bottom:18px;
+}
+.tab{
+  background:var(--panel);border:1px solid #293651;
+  color:var(--muted);padding:12px 5px;
+}
+.tab.active{background:var(--accent);color:white}
+.section{display:none}
+.section.active{display:block}
+.small{font-size:12px;color:var(--muted)}
+.price{font-size:25px;font-weight:bold;margin:10px 0}
+.features{line-height:2;color:#c6cde0;font-size:14px}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+.badge{
+  display:inline-block;background:#243451;
+  color:var(--green);padding:5px 9px;
+  border-radius:20px;font-size:11px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Content<span>Pilot</span> AI 🚀</div>
+  <p>Your creative partner for better content.</p>
+</header>
+
+<main class="container">
+
+<div class="hero">
+  <span class="badge">CREATOR STUDIO</span>
+  <h1>Create smarter.<br><span>Grow faster.</span></h1>
+  <p>One simple workspace for captions, content ideas,
+  video scripts, hashtags and planning.</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('caption',this)">✍️ Caption</button>
+  <button class="tab" onclick="showTab('ideas',this)">💡 Ideas</button>
+  <button class="tab" onclick="showTab('script',this)">🎬 Scripts</button>
+  <button class="tab" onclick="showTab('hashtags',this)">#️⃣ Hashtags</button>
+  <button class="tab" onclick="showTab('translate',this)">🌐 Translate</button>
+  <button class="tab" onclick="showTab('calendar',this)">📅 Calendar</button>
+  <button class="tab" onclick="showTab('plans',this)">⭐ Plans</button>
+</div>
+
+<section id="caption" class="section active">
+<div class="card">
+<h2>Caption Generator ✍️</h2>
+<label>What is your content about?</label>
+<textarea id="captionTopic" placeholder="Example: A beautiful sunset..."></textarea>
+<label>Choose your style</label>
+<select id="captionStyle">
+<option>Emotional</option>
+<option>Funny</option>
+<option>Professional</option>
+<option>Inspirational</option>
+<option>Casual</option>
+</select>
+<button class="full" onclick="makeCaption()">Generate Caption</button>
+<div class="result" id="captionResult">Your caption will appear here.</div>
+<button class="secondary full" onclick="copyResult('captionResult')">Copy Caption</button>
+</div>
+</section>
+
+<section id="ideas" class="section">
+<div class="card">
+<h2>Daily Content Ideas 💡</h2>
+<label>Choose your niche</label>
+<input id="ideaNiche" placeholder="Example: Anime, gaming, food...">
+<button class="full" onclick="makeIdeas()">Generate Ideas</button>
+<div class="result" id="ideasResult">Your ideas will appear here.</div>
+<button class="secondary full" onclick="copyResult('ideasResult')">Copy Ideas</button>
+</div>
+</section>
+
+<section id="script" class="section">
+<div class="card">
+<h2>Short Video Script 🎬</h2>
+<label>Video topic</label>
+<input id="scriptTopic" placeholder="What is your video about?">
+<label>Video duration</label>
+<select id="scriptDuration">
+<option>15 seconds</option>
+<option>30 seconds</option>
+<option>60 seconds</option>
+</select>
+<label>Video style</label>
+<select id="scriptStyle">
+<option>Emotional Story</option>
+<option>Motivational</option>
+<option>Comedy</option>
+<option>Educational</option>
+</select>
+<button class="full" onclick="makeScript()">Generate Script</button>
+<div class="result" id="scriptResult">Your script will appear here.</div>
+<button class="secondary full" onclick="copyResult('scriptResult')">Copy Script</button>
+</div>
+</section>
+
+<section id="hashtags" class="section">
+<div class="card">
+<h2>Hashtag Generator #️⃣</h2>
+<label>Content topic</label>
+<input id="hashTopic" placeholder="Example: Anime edits">
+<button class="full" onclick="makeHashtags()">Generate Hashtags</button>
+<div class="result" id="hashResult">Your hashtags will appear here.</div>
+<button class="secondary full" onclick="copyResult('hashResult')">Copy Hashtags</button>
+</div>
+</section>
+
+<section id="translate" class="section">
+<div class="card">
+<h2>Language Translator 🌐</h2>
+<label>Your text</label>
+<textarea id="translateInput" placeholder="Write something..."></textarea>
+<label>Translation direction</label>
+<select id="translateDirection">
+<option>Indonesian to English</option>
+<option>English to Indonesian</option>
+</select>
+<button class="full" onclick="translateText()">Translate</button>
+<div class="result" id="translateResult">Your translation will appear here.</div>
+<p class="small">Demo translator. A translation API is needed for full translation support.</p>
+<button class="secondary full" onclick="copyResult('translateResult')">Copy Translation</button>
+</div>
+</section>
+
+<section id="calendar" class="section">
+<div class="card">
+<h2>Content Calendar 📅</h2>
+<label>Content title</label>
+<input id="calendarTitle" placeholder="Example: Monday anime story">
+<label>Publishing date</label>
+<input id="calendarDate" type="date">
+<button class="full" onclick="addCalendar()">Add to Calendar</button>
+<h2 style="margin-top:22px">Your planned content</h2>
+<div id="calendarList" class="result">No content planned yet.</div>
+</div>
+</section>
+
+<section id="plans" class="section">
+<div class="card">
+<h2>Free Plan</h2>
+<div class="price">Rp0 <span class="small">/ month</span></div>
+<div class="features">
+✓ 3 free generations<br>
+✓ Basic content tools<br>
+✓ Simple planning
+</div>
+</div>
+<div class="card">
+<h2>Starter</h2>
+<div class="price">Rp49,000 <span class="small">/ month</span></div>
+<div class="features">
+✓ More content generations<br>
+✓ Creative tools<br>
+✓ Content planning
+</div>
+<button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button>
+</div>
+<div class="card">
+<h2>Pro ⭐</h2>
+<div class="price">Rp99,000 <span class="small">/ month</span></div>
+<div class="features">
+✓ Advanced content tools<br>
+✓ More generations<br>
+✓ Creator workspace
+</div>
+<button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button>
+</div>
+<div class="card">
+<h2>Business</h2>
+<div class="price">Rp199,000 <span class="small">/ month</span></div>
+<div class="features">
+✓ Business workspace<br>
+✓ Team planning<br>
+✓ Advanced workflow
+</div>
+<button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button>
+</div>
+</section>
+
+</main>
+
+<footer>
+ContentPilot AI © 2026<br>
+Made for creators, by creators.
+</footer>
+
+<script>
+function showTab(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function output(id,text){
+  document.getElementById(id).textContent=text;
+}
+
+function makeCaption(){
+  let topic=document.getElementById('captionTopic').value.trim();
+  let style=document.getElementById('captionStyle').value;
+  if(!topic)return alert('Please enter a topic first.');
+  let lines={
+    Emotional:`Some moments stay with us forever. ❤️\n\n${topic}\n\nSometimes the smallest moments carry the biggest feelings.`,
+    Funny:`POV: ${topic} 😂\n\nDidn't expect that, did you?`,
+    Professional:`Discover something worth sharing.\n\n${topic}\n\nStay connected for more.`,
+    Inspirational:`Every great journey starts somewhere.\n\n${topic}\n\nKeep going. Your story isn't over yet. ✨`,
+    Casual:`Just sharing something today!\n\n${topic}\n\nWhat do you think? 👀`
+  };
+  output('captionResult',lines[style]);
+}
+
+function makeIdeas(){
+  let niche=document.getElementById('ideaNiche').value.trim();
+  if(!niche)return alert('Enter your niche first.');
+  output('ideasResult',
+`5 CONTENT IDEAS FOR ${niche.toUpperCase()}
+
+1. A story nobody expected.
+2. Five things every ${niche} fan should know.
+3. My personal experience with ${niche}.
+4. Things people misunderstand about ${niche}.
+5. A surprising fact that changes everything.
+
+Bonus: Ask your audience to share their own stories.`);
+}
+
+function makeScript(){
+  let topic=document.getElementById('scriptTopic').value.trim();
+  let duration=document.getElementById('scriptDuration').value;
+  let style=document.getElementById('scriptStyle').value;
+  if(!topic)return alert('Enter a video topic first.');
+  output('scriptResult',
+`VIDEO SCRIPT
+Topic: ${topic}
+Duration: ${duration}
+Style: ${style}
+
+[HOOK]
+Have you ever wondered about ${topic}?
+
+[STORY]
+There is something special about this.
+Sometimes, what we see is only a small part of a bigger story.
+
+[DEVELOPMENT]
+Let's explore why it matters.
+Every detail can change the way we understand it.
+
+[ENDING]
+And that's something worth remembering.
+
+[CALL TO ACTION]
+What do you think? Share your thoughts below.`);
+}
+
+function makeHashtags(){
+  let topic=document.getElementById('hashTopic').value.trim();
+  if(!topic)return alert('Enter a topic first.');
+  let tags=topic.toLowerCase().split(/\s+/).join('');
+  output('hashResult',
+`#${tags} #contentcreator #creativecontent #fyp #viral #trending #explore #newcontent #creatorcommunity`);
+}
+
+function translateText(){
+  let input=document.getElementById('translateInput').value.trim();
+  if(!input)return alert('Enter some text first.');
+  output('translateResult',
+'Translation demo: A translation service/API must be connected to translate your text accurately.\n\nOriginal text:\n'+input);
+}
+
+function copyResult(id){
+  let text=document.getElementById(id).textContent;
+  if(!text)return;
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text)
+      .then(()=>alert('Copied!'))
+      .catch(()=>alert('Please select and copy the text manually.'));
+  }else{
+    alert('Please select and copy the text manually.');
+  }
+}
+
+function getCalendar(){
+  try{return JSON.parse(localStorage.getItem('cp_calendar')||'[]')}
+  catch(e){return []}
+}
+
+function addCalendar(){
+  let title=document.getElementById('calendarTitle').value.trim();
+  let date=document.getElementById('calendarDate').value;
+  if(!title||!date)return alert('Enter a title and date.');
+  let items=getCalendar();
+  items.push({title,date});
+  items.sort((a,b)=>a.date.localeCompare(b.date));
+  localStorage.setItem('cp_calendar',JSON.stringify(items));
+  document.getElementById('calendarTitle').value='';
+  renderCalendar();
+}
+
+function renderCalendar(){
+  let items=getCalendar();
+  let box=document.getElementById('calendarList');
+  if(!items.length){
+    box.textContent='No content planned yet.';
+    return;
+  }
+  box.innerHTML='';
+  items.forEach((item,index)=>{
+    let div=document.createElement('div');
+    div.style.padding='9px 0';
+    div.style.borderBottom='1px solid #34415c';
+    let title=document.createElement('strong');
+    title.textContent=item.title;
+    let date=document.createElement('span');
+    date.textContent=' — '+item.date+' ';
+    let del=document.createElement('button');
+    del.textContent='Delete';
+    del.className='secondary';
+    del.style.padding='6px 9px';
+    del.onclick=()=>{
+      let updated=getCalendar();
+      updated.splice(index,1);
+      localStorage.setItem('cp_calendar',JSON.stringify(updated));
+      renderCalendar();
+    };
+    div.append(title,date,del);
+    box.appendChild(div);
+  });
+}
+
+renderCalendar();
+</script>
+</body>
+</html>
+
