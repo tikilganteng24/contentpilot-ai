@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,475 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ContentPilot AI</title>
 <style>
-:root {
-  --bg:#0b1020;
-  --panel:#151d32;
-  --panel2:#1d2942;
-  --accent:#7c6cff;
-  --text:#f5f6ff;
-  --muted:#9ca9c2;
-  --green:#36d6a0;
-}
-*{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:Arial,sans-serif;
-}
-header{
-  padding:22px 18px;
-  background:#111a2d;
-  border-bottom:1px solid #26334c;
-  position:sticky;top:0;z-index:5;
-}
-.brand{font-size:23px;font-weight:bold}
-.brand span{color:var(--accent)}
-header p{margin:6px 0 0;color:var(--muted);font-size:12px}
-.container{max-width:850px;margin:auto;padding:18px}
-.hero{padding:24px 4px}
-.hero h1{font-size:30px;margin:0 0 10px}
-.hero h1 span{color:var(--accent)}
-.hero p{color:var(--muted);line-height:1.6}
-.card{
-  background:var(--panel);
-  border:1px solid #293651;
-  border-radius:16px;
-  padding:18px;margin-bottom:15px;
-}
-h2{font-size:18px;margin:0 0 15px}
-label{display:block;font-size:13px;margin:12px 0 7px;color:#c6cde0}
-input,textarea,select{
-  width:100%;padding:13px;border-radius:10px;
-  border:1px solid #34415c;background:#0e172a;
-  color:white;font-size:15px;outline:none;
-}
-textarea{resize:vertical;min-height:90px}
-button{
-  border:0;border-radius:10px;padding:12px 16px;
-  background:var(--accent);color:white;font-weight:bold;
-  font-size:14px;cursor:pointer;
-}
-button:active{transform:scale(.98)}
-.full{width:100%;margin-top:13px}
-.secondary{background:var(--panel2)}
-.result{
-  background:#0d1629;border:1px solid #34415c;
-  border-radius:10px;padding:14px;margin-top:14px;
-  white-space:pre-wrap;line-height:1.6;min-height:45px;
-  overflow-wrap:anywhere;
-}
-.tabs{
-  display:grid;grid-template-columns:repeat(2,1fr);
-  gap:9px;margin-bottom:18px;
-}
-.tab{
-  background:var(--panel);border:1px solid #293651;
-  color:var(--muted);padding:12px 5px;
-}
-.tab.active{background:var(--accent);color:white}
-.section{display:none}
-.section.active{display:block}
-.small{font-size:12px;color:var(--muted)}
-.price{font-size:25px;font-weight:bold;margin:10px 0}
-.features{line-height:2;color:#c6cde0;font-size:14px}
-footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
-.badge{
-  display:inline-block;background:#243451;
-  color:var(--green);padding:5px 9px;
-  border-radius:20px;font-size:11px;
-}
-  .auth-card { margin: 0 0 18px; } .auth-row { display: flex; gap: 10px; flex-wrap: wrap; } .auth-row button { flex: 1; min-width: 170px; } .auth-status { margin: 10px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; } .auth-user { color: var(--green); font-weight: bold; }
+:root{--bg:#0b1020;--panel:#151d32;--panel2:#1d2942;--accent:#7c6cff;--text:#f5f6ff;--muted:#9ca9c2;--green:#36d6a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#111a2d;border-bottom:1px solid #26334c;position:sticky;top:0;z-index:5}
+.brand{font-size:23px;font-weight:bold}.brand span{color:var(--accent)}header p{margin:6px 0 0;color:var(--muted);font-size:12px}
+.container{max-width:850px;margin:auto;padding:18px}.hero{padding:24px 4px}.hero h1{font-size:30px;margin:0 0 10px}.hero h1 span{color:var(--accent)}.hero p{color:var(--muted);line-height:1.6}
+.card{background:var(--panel);border:1px solid #293651;border-radius:16px;padding:18px;margin-bottom:15px}h2{font-size:18px;margin:0 0 15px}
+label{display:block;font-size:13px;margin:12px 0 7px;color:#c6cde0}input,textarea,select{width:100%;padding:13px;border-radius:10px;border:1px solid #34415c;background:#0e172a;color:white;font-size:15px;outline:none}textarea{resize:vertical;min-height:90px}
+button{border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:white;font-weight:bold;font-size:14px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.full{width:100%;margin-top:13px}.secondary{background:var(--panel2)}
+.result{background:#0d1629;border:1px solid #34415c;border-radius:10px;padding:14px;margin-top:14px;white-space:pre-wrap;line-height:1.6;min-height:45px;overflow-wrap:anywhere}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:18px}.tab{background:var(--panel);border:1px solid #293651;color:var(--muted);padding:12px 5px}.tab.active{background:var(--accent);color:white}
+.section{display:none}.section.active{display:block}.small{font-size:12px;color:var(--muted)}.price{font-size:25px;font-weight:bold;margin:10px 0}.features{line-height:2;color:#c6cde0;font-size:14px}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}.badge{display:inline-block;background:#243451;color:var(--green);padding:5px 9px;border-radius:20px;font-size:11px}
+.auth-card{margin:0 0 18px}.auth-row{display:flex;gap:10px;flex-wrap:wrap}.auth-row button{flex:1;min-width:170px}.auth-status{margin:10px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.chat-messages{height:min(52vh,480px);min-height:260px;overflow-y:auto;background:#0d1629;border:1px solid #34415c;border-radius:12px;padding:12px;margin:12px 0}
+.chat-empty{color:var(--muted);font-size:14px;line-height:1.6;padding:12px 4px}.chat-message{max-width:92%;padding:11px 13px;border-radius:13px;margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+.chat-message.user{margin-left:auto;background:#342d70;border:1px solid #6558c8}.chat-message.assistant{margin-right:auto;background:#1b2942;border:1px solid #34415c}
+.chat-role{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#b8c3dc;margin-bottom:5px}
+.chat-compose{display:flex;gap:8px;align-items:flex-end}.chat-compose textarea{min-height:54px;max-height:150px;flex:1}.chat-compose button{min-width:86px;min-height:52px}
+.chat-status,.chat-note{font-size:12px;color:var(--muted);line-height:1.5;margin:9px 0 0;min-height:18px}
+@media(max-width:420px){.chat-compose{align-items:stretch;flex-direction:column}.chat-compose button{width:100%}}
 </style>
 </head>
 <body>
-
-<header>
-  <div class="brand">Content<span>Pilot</span> AI 🚀</div>
-  <p>Your creative partner for better content.</p>
-</header>
-
+<header><div class="brand">Content<span>Pilot</span> AI 🚀</div><p>Your creative partner for better content.</p></header>
 <main class="container">
-
-<div class="hero">
-  <span class="badge">CREATOR STUDIO</span>
-  <h1>Create smarter.<br><span>Grow faster.</span></h1>
-  <p>One simple workspace for captions, content ideas,
-  video scripts, hashtags and planning.</p>
-</div>
-<div class="card auth-card" id="authCard">
-  <h2>Account 🔐</h2>
-
-  <div class="auth-row">
-    <button id="githubSignIn" type="button">
-      Continue with GitHub
-    </button>
-
-    <button id="githubSignOut" class="secondary" type="button" hidden>
-      Sign out
-    </button>
-  </div>
-
-  <p class="auth-status" id="authStatus">
-    Checking sign-in status...
-  </p>
-</div>
+<div class="hero"><span class="badge">CREATOR STUDIO</span><h1>Create smarter.<br><span>Grow faster.</span></h1><p>One simple workspace for captions, content ideas, video scripts, hashtags and planning.</p></div>
+<div class="card auth-card" id="authCard"><h2>Account 🔐</h2><div class="auth-row"><button id="githubSignIn" type="button">Continue with GitHub</button><button id="githubSignOut" class="secondary" type="button" hidden>Sign out</button></div><p class="auth-status" id="authStatus">Checking sign-in status...</p></div>
 <div class="tabs">
-  <button class="tab active" onclick="showTab('caption',this)">✍️ Caption</button>
-  <button class="tab" onclick="showTab('ideas',this)">💡 Ideas</button>
-  <button class="tab" onclick="showTab('script',this)">🎬 Scripts</button>
-  <button class="tab" onclick="showTab('hashtags',this)">#️⃣ Hashtags</button>
-  <button class="tab" onclick="showTab('translate',this)">🌐 Translate</button>
-  <button class="tab" onclick="showTab('calendar',this)">📅 Calendar</button>
-  <button class="tab" onclick="showTab('chat',this)">🤖 AI Chat</button>
-  <button class="tab" onclick="showTab('plans',this)">⭐ Plans</button>
+<button class="tab active" onclick="showTab('caption',this)">✍️ Caption</button><button class="tab" onclick="showTab('ideas',this)">💡 Ideas</button>
+<button class="tab" onclick="showTab('script',this)">🎬 Scripts</button><button class="tab" onclick="showTab('hashtags',this)">#️⃣ Hashtags</button>
+<button class="tab" onclick="showTab('translate',this)">🌐 Translate</button><button class="tab" onclick="showTab('calendar',this)">📅 Calendar</button>
+<button class="tab" onclick="showTab('chat',this)">🤖 Real Million Dollar Chat</button><button class="tab" onclick="showTab('plans',this)">⭐ Plans</button>
 </div>
-
-<section id="caption" class="section active">
-<div class="card">
-<h2>Caption Generator ✍️</h2>
-<label>What is your content about?</label>
-<textarea id="captionTopic" placeholder="Example: A beautiful sunset..."></textarea>
-<label>Choose your style</label>
-<select id="captionStyle">
-<option>Emotional</option>
-<option>Funny</option>
-<option>Professional</option>
-<option>Inspirational</option>
-<option>Casual</option>
-</select>
-<button class="full" onclick="makeCaption()">Generate Caption</button>
-<div class="result" id="captionResult">Your caption will appear here.</div>
-<button class="secondary full" onclick="copyResult('captionResult')">Copy Caption</button>
-</div>
-</section>
-
-<section id="ideas" class="section">
-<div class="card">
-<h2>Daily Content Ideas 💡</h2>
-<label>Choose your niche</label>
-<input id="ideaNiche" placeholder="Example: Anime, gaming, food...">
-<button class="full" onclick="makeIdeas()">Generate Ideas</button>
-<div class="result" id="ideasResult">Your ideas will appear here.</div>
-<button class="secondary full" onclick="copyResult('ideasResult')">Copy Ideas</button>
-</div>
-</section>
-
-<section id="script" class="section">
-<div class="card">
-<h2>Short Video Script 🎬</h2>
-<label>Video topic</label>
-<input id="scriptTopic" placeholder="What is your video about?">
-<label>Video duration</label>
-<select id="scriptDuration">
-<option>15 seconds</option>
-<option>30 seconds</option>
-<option>60 seconds</option>
-</select>
-<label>Video style</label>
-<select id="scriptStyle">
-<option>Emotional Story</option>
-<option>Motivational</option>
-<option>Comedy</option>
-<option>Educational</option>
-</select>
-<button class="full" onclick="makeScript()">Generate Script</button>
-<div class="result" id="scriptResult">Your script will appear here.</div>
-<button class="secondary full" onclick="copyResult('scriptResult')">Copy Script</button>
-</div>
-</section>
-
-<section id="hashtags" class="section">
-<div class="card">
-<h2>Hashtag Generator #️⃣</h2>
-<label>Content topic</label>
-<input id="hashTopic" placeholder="Example: Anime edits">
-<button class="full" onclick="makeHashtags()">Generate Hashtags</button>
-<div class="result" id="hashResult">Your hashtags will appear here.</div>
-<button class="secondary full" onclick="copyResult('hashResult')">Copy Hashtags</button>
-</div>
-</section>
-
-<section id="translate" class="section">
-<div class="card">
-<h2>Language Translator 🌐</h2>
-<label>Your text</label>
-<textarea id="translateInput" placeholder="Write something..."></textarea>
-<label>Translation direction</label>
-<select id="translateDirection">
-<option>Indonesian to English</option>
-<option>English to Indonesian</option>
-</select>
-<button class="full" onclick="translateText()">Translate</button>
-<div class="result" id="translateResult">Your translation will appear here.</div>
-<p class="small">Demo translator. A translation API is needed for full translation support.</p>
-<button class="secondary full" onclick="copyResult('translateResult')">Copy Translation</button>
-</div>
-</section>
-
-<section id="calendar" class="section">
-<div class="card">
-<h2>Content Calendar 📅</h2>
-<label>Content title</label>
-<input id="calendarTitle" placeholder="Example: Monday anime story">
-<label>Publishing date</label>
-<input id="calendarDate" type="date">
-<button class="full" onclick="addCalendar()">Add to Calendar</button>
-<h2 style="margin-top:22px">Your planned content</h2>
-<div id="calendarList" class="result">No content planned yet.</div>
-</div>
-</section>
-
+<section id="caption" class="section active"><div class="card"><h2>Caption Generator ✍️</h2><label>What is your content about?</label><textarea id="captionTopic" placeholder="Example: A beautiful sunset..."></textarea><label>Choose your style</label><select id="captionStyle"><option>Emotional</option><option>Funny</option><option>Professional</option><option>Inspirational</option><option>Casual</option></select><button class="full" onclick="makeCaption()">Generate Caption</button><div class="result" id="captionResult">Your caption will appear here.</div><button class="secondary full" onclick="copyResult('captionResult')">Copy Caption</button></div></section>
+<section id="ideas" class="section"><div class="card"><h2>Daily Content Ideas 💡</h2><label>Choose your niche</label><input id="ideaNiche" placeholder="Example: Anime, gaming, food..."><button class="full" onclick="makeIdeas()">Generate Ideas</button><div class="result" id="ideasResult">Your ideas will appear here.</div><button class="secondary full" onclick="copyResult('ideasResult')">Copy Ideas</button></div></section>
+<section id="script" class="section"><div class="card"><h2>Short Video Script 🎬</h2><label>Video topic</label><input id="scriptTopic" placeholder="What is your video about?"><label>Video duration</label><select id="scriptDuration"><option>15 seconds</option><option>30 seconds</option><option>60 seconds</option></select><label>Video style</label><select id="scriptStyle"><option>Emotional Story</option><option>Motivational</option><option>Comedy</option><option>Educational</option></select><button class="full" onclick="makeScript()">Generate Script</button><div class="result" id="scriptResult">Your script will appear here.</div><button class="secondary full" onclick="copyResult('scriptResult')">Copy Script</button></div></section>
+<section id="hashtags" class="section"><div class="card"><h2>Hashtag Generator #️⃣</h2><label>Content topic</label><input id="hashTopic" placeholder="Example: Anime edits"><button class="full" onclick="makeHashtags()">Generate Hashtags</button><div class="result" id="hashResult">Your hashtags will appear here.</div><button class="secondary full" onclick="copyResult('hashResult')">Copy Hashtags</button></div></section>
+<section id="translate" class="section"><div class="card"><h2>Language Translator 🌐</h2><label>Your text</label><textarea id="translateInput" placeholder="Write something..."></textarea><label>Translation direction</label><select id="translateDirection"><option>Indonesian to English</option><option>English to Indonesian</option></select><button class="full" onclick="translateText()">Translate</button><div class="result" id="translateResult">Your translation will appear here.</div><p class="small">Demo translator. A translation API is needed for full translation support.</p><button class="secondary full" onclick="copyResult('translateResult')">Copy Translation</button></div></section>
+<section id="calendar" class="section"><div class="card"><h2>Content Calendar 📅</h2><label>Content title</label><input id="calendarTitle" placeholder="Example: Monday anime story"><label>Publishing date</label><input id="calendarDate" type="date"><button class="full" onclick="addCalendar()">Add to Calendar</button><h2 style="margin-top:22px">Your planned content</h2><div id="calendarList" class="result">No content planned yet.</div></div></section>
+<section id="chat" class="section"><div class="card"><div class="auth-row" style="justify-content:space-between;align-items:center"><div><h2>Real Million Dollar Chat 🤖</h2><p class="small">Your AI creative and business partner. Conversations are saved to your account.</p></div><button type="button" class="secondary" id="newChatButton">＋ New chat</button></div><div id="chatMessages" class="chat-messages" aria-live="polite"><div class="chat-empty">Sign in with GitHub to start chatting.</div></div><label for="chatInput">Your message</label><div class="chat-compose"><textarea id="chatInput" rows="2" maxlength="8000" placeholder="Ask ContentPilot AI anything..."></textarea><button type="button" id="sendChatButton">Send ↑</button></div><p id="chatStatus" class="chat-status"></p><p class="chat-note">AI requests use your plan allowance and may incur API costs.</p></div></section>
 <section id="plans" class="section">
-<div class="card">
-<h2>Free Plan</h2>
-<div class="price">Rp0 <span class="small">/ month</span></div>
-<div class="features">
-✓ 3 free generations<br>
-✓ Basic content tools<br>
-✓ Simple planning
-</div>
-</div>
-<div class="card">
-<h2>Starter</h2>
-<div class="price">Rp49,000 <span class="small">/ month</span></div>
-<div class="features">
-✓ More content generations<br>
-✓ Creative tools<br>
-✓ Content planning
-</div>
-<button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button>
-</div>
-<div class="card">
-<h2>Pro ⭐</h2>
-<div class="price">Rp99,000 <span class="small">/ month</span></div>
-<div class="features">
-✓ Advanced content tools<br>
-✓ More generations<br>
-✓ Creator workspace
-</div>
-<button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button>
-</div>
-<div class="card">
-<h2>Business</h2>
-<div class="price">Rp199,000 <span class="small">/ month</span></div>
-<div class="features">
-✓ Business workspace<br>
-✓ Team planning<br>
-✓ Advanced workflow
-</div>
-<button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button>
-</div>
+<div class="card"><h2>Free Plan</h2><div class="price">Rp0 <span class="small">/ month</span></div><div class="features">✓ 20 AI chat messages per day<br>✓ Basic content tools<br>✓ Simple planning</div></div>
+<div class="card"><h2>Starter</h2><div class="price">Rp49,000 <span class="small">/ month</span></div><div class="features">✓ 100 AI chat messages per day<br>✓ Creative tools<br>✓ Content planning</div><button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button></div>
+<div class="card"><h2>Pro ⭐</h2><div class="price">Rp99,000 <span class="small">/ month</span></div><div class="features">✓ 500 AI chat messages per day<br>✓ Advanced content tools<br>✓ Creator workspace</div><button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button></div>
+<div class="card"><h2>Business</h2><div class="price">Rp199,000 <span class="small">/ month</span></div><div class="features">✓ 2,000 AI chat messages per day<br>✓ Business workspace<br>✓ Team planning</div><button class="full" onclick="alert('Subscription is not connected yet.')">Coming Soon</button></div>
 </section>
-
 </main>
-
-<footer>
-ContentPilot AI © 2026<br>
-Made for creators, by creators.
-</footer>
+<footer>ContentPilot AI © 2026<br>Made for creators, by creators.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// SUPABASE CONNECTION
-const SUPABASE_URL = 'https://biunsscteiznwqroazaz.supabase.co';
-
-const SUPABASE_KEY = 'sb_publishable_TW5Ja5sad32FokD-oRuDvw_dPt1NzhO';
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-// GITHUB LOGIN
-const loginButton = document.getElementById('githubSignIn');
-const logoutButton = document.getElementById('githubSignOut');
-const authStatus = document.getElementById('authStatus');
-
-function updateAuth(session) {
-  const user = session?.user;
-
-  loginButton.hidden = !!user;
-  logoutButton.hidden = !user;
-
-  authStatus.textContent = user
-    ? 'Signed in as ' + (user.email || 'GitHub user')
-    : 'You are not signed in.';
-}
-
-loginButton.addEventListener('click', async () => {
-  authStatus.textContent = 'Connecting to GitHub...';
-
-  const { error } = await supabaseClient.auth.signInWithOAuth({
-    provider: 'github',
-    options: {
-      redirectTo: window.location.origin + window.location.pathname
-    }
-  });
-
-  if (error) {
-    authStatus.textContent = error.message;
-  }
-});
-
-logoutButton.addEventListener('click', async () => {
-  const { error } = await supabaseClient.auth.signOut();
-
-  if (error) {
-    authStatus.textContent = error.message;
-  }
-});
-
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  updateAuth(session);
-});
-
-supabaseClient.auth.getSession().then(({ data }) => {
-  updateAuth(data.session);
-});
-  function showTab(id,btn){
-  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  btn.classList.add('active');
-}
-
-function output(id,text){
-  document.getElementById(id).textContent=text;
-}
-
-function makeCaption(){
-  let topic=document.getElementById('captionTopic').value.trim();
-  let style=document.getElementById('captionStyle').value;
-  if(!topic)return alert('Please enter a topic first.');
-  let lines={
-    Emotional:`Some moments stay with us forever. ❤️\n\n${topic}\n\nSometimes the smallest moments carry the biggest feelings.`,
-    Funny:`POV: ${topic} 😂\n\nDidn't expect that, did you?`,
-    Professional:`Discover something worth sharing.\n\n${topic}\n\nStay connected for more.`,
-    Inspirational:`Every great journey starts somewhere.\n\n${topic}\n\nKeep going. Your story isn't over yet. ✨`,
-    Casual:`Just sharing something today!\n\n${topic}\n\nWhat do you think? 👀`
-  };
-  output('captionResult',lines[style]);
-}
-
-function makeIdeas(){
-  let niche=document.getElementById('ideaNiche').value.trim();
-  if(!niche)return alert('Enter your niche first.');
-  output('ideasResult',
-`5 CONTENT IDEAS FOR ${niche.toUpperCase()}
-
-1. A story nobody expected.
-2. Five things every ${niche} fan should know.
-3. My personal experience with ${niche}.
-4. Things people misunderstand about ${niche}.
-5. A surprising fact that changes everything.
-
-Bonus: Ask your audience to share their own stories.`);
-}
-
-function makeScript(){
-  let topic=document.getElementById('scriptTopic').value.trim();
-  let duration=document.getElementById('scriptDuration').value;
-  let style=document.getElementById('scriptStyle').value;
-  if(!topic)return alert('Enter a video topic first.');
-  output('scriptResult',
-`VIDEO SCRIPT
-Topic: ${topic}
-Duration: ${duration}
-Style: ${style}
-
-[HOOK]
-Have you ever wondered about ${topic}?
-
-[STORY]
-There is something special about this.
-Sometimes, what we see is only a small part of a bigger story.
-
-[DEVELOPMENT]
-Let's explore why it matters.
-Every detail can change the way we understand it.
-
-[ENDING]
-And that's something worth remembering.
-
-[CALL TO ACTION]
-What do you think? Share your thoughts below.`);
-}
-
-function makeHashtags(){
-  let topic=document.getElementById('hashTopic').value.trim();
-  if(!topic)return alert('Enter a topic first.');
-  let tags=topic.toLowerCase().split(/\s+/).join('');
-  output('hashResult',
-`#${tags} #contentcreator #creativecontent #fyp #viral #trending #explore #newcontent #creatorcommunity`);
-}
-
-function translateText(){
-  let input=document.getElementById('translateInput').value.trim();
-  if(!input)return alert('Enter some text first.');
-  output('translateResult',
-'Translation demo: A translation service/API must be connected to translate your text accurately.\n\nOriginal text:\n'+input);
-}
-
-function copyResult(id){
-  let text=document.getElementById(id).textContent;
-  if(!text)return;
-  if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(text)
-      .then(()=>alert('Copied!'))
-      .catch(()=>alert('Please select and copy the text manually.'));
-  }else{
-    alert('Please select and copy the text manually.');
-  }
-}
-
-function getCalendar(){
-  try{return JSON.parse(localStorage.getItem('cp_calendar')||'[]')}
-  catch(e){return []}
-}
-
-function addCalendar(){
-  let title=document.getElementById('calendarTitle').value.trim();
-  let date=document.getElementById('calendarDate').value;
-  if(!title||!date)return alert('Enter a title and date.');
-  let items=getCalendar();
-  items.push({title,date});
-  items.sort((a,b)=>a.date.localeCompare(b.date));
-  localStorage.setItem('cp_calendar',JSON.stringify(items));
-  document.getElementById('calendarTitle').value='';
-  renderCalendar();
-}
-
-function renderCalendar(){
-  let items=getCalendar();
-  let box=document.getElementById('calendarList');
-  if(!items.length){
-    box.textContent='No content planned yet.';
-    return;
-  }
-  box.innerHTML='';
-  items.forEach((item,index)=>{
-    let div=document.createElement('div');
-    div.style.padding='9px 0';
-    div.style.borderBottom='1px solid #34415c';
-    let title=document.createElement('strong');
-    title.textContent=item.title;
-    let date=document.createElement('span');
-    date.textContent=' — '+item.date+' ';
-    let del=document.createElement('button');
-    del.textContent='Delete';
-    del.className='secondary';
-    del.style.padding='6px 9px';
-    del.onclick=()=>{
-      let updated=getCalendar();
-      updated.splice(index,1);
-      localStorage.setItem('cp_calendar',JSON.stringify(updated));
-      renderCalendar();
-    };
-    div.append(title,date,del);
-    box.appendChild(div);
-  });
-}
-
+const SUPABASE_URL='https://biunsscteiznwqroazaz.supabase.co';
+const SUPABASE_KEY='sb_publishable_TW5Ja5sad32FokD-oRuDvw_dPt1NzhO';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const loginButton=document.getElementById('githubSignIn'),logoutButton=document.getElementById('githubSignOut'),authStatus=document.getElementById('authStatus');
+function updateAuth(session){const user=session?.user;loginButton.hidden=!!user;logoutButton.hidden=!user;authStatus.textContent=user?'Signed in as '+(user.email||'GitHub user'):'You are not signed in.';}
+loginButton.addEventListener('click',async()=>{authStatus.textContent='Connecting to GitHub...';const {error}=await supabaseClient.auth.signInWithOAuth({provider:'github',options:{redirectTo:window.location.origin+window.location.pathname}});if(error)authStatus.textContent=error.message;});
+logoutButton.addEventListener('click',async()=>{const {error}=await supabaseClient.auth.signOut();if(error)authStatus.textContent=error.message;});
+supabaseClient.auth.onAuthStateChange((event,session)=>{updateAuth(session);if(session&&document.getElementById('chat').classList.contains('active'))loadLatestChat(true);});
+supabaseClient.auth.getSession().then(({data})=>updateAuth(data.session));
+function showTab(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');if(id==='chat')loadLatestChat();}
+function output(id,text){document.getElementById(id).textContent=text;}
+function makeCaption(){let topic=document.getElementById('captionTopic').value.trim(),style=document.getElementById('captionStyle').value;if(!topic)return alert('Please enter a topic first.');let lines={Emotional:`Some moments stay with us forever. ❤️\n\n${topic}\n\nSometimes the smallest moments carry the biggest feelings.`,Funny:`POV: ${topic} 😂\n\nDidn't expect that, did you?`,Professional:`Discover something worth sharing.\n\n${topic}\n\nStay connected for more.`,Inspirational:`Every great journey starts somewhere.\n\n${topic}\n\nKeep going. Your story isn't over yet. ✨`,Casual:`Just sharing something today!\n\n${topic}\n\nWhat do you think? 👀`};output('captionResult',lines[style]);}
+function makeIdeas(){let niche=document.getElementById('ideaNiche').value.trim();if(!niche)return alert('Enter your niche first.');output('ideasResult',`5 CONTENT IDEAS FOR ${niche.toUpperCase()}\n\n1. A story nobody expected.\n2. Five things every ${niche} fan should know.\n3. My personal experience with ${niche}.\n4. Things people misunderstand about ${niche}.\n5. A surprising fact that changes everything.\n\nBonus: Ask your audience to share their own stories.`);}
+function makeScript(){let topic=document.getElementById('scriptTopic').value.trim(),duration=document.getElementById('scriptDuration').value,style=document.getElementById('scriptStyle').value;if(!topic)return alert('Enter a video topic first.');output('scriptResult',`VIDEO SCRIPT\nTopic: ${topic}\nDuration: ${duration}\nStyle: ${style}\n\n[HOOK]\nHave you ever wondered about ${topic}?\n\n[STORY]\nThere is something special about this.\nSometimes, what we see is only a small part of a bigger story.\n\n[DEVELOPMENT]\nLet's explore why it matters.\nEvery detail can change the way we understand it.\n\n[ENDING]\nAnd that's something worth remembering.\n\n[CALL TO ACTION]\nWhat do you think? Share your thoughts below.`);}
+function makeHashtags(){let topic=document.getElementById('hashTopic').value.trim();if(!topic)return alert('Enter a topic first.');output('hashResult',`#${topic.toLowerCase().split(/\s+/).join('')} #contentcreator #creativecontent #fyp #viral #trending #explore #newcontent #creatorcommunity`);}
+function translateText(){let input=document.getElementById('translateInput').value.trim();if(!input)return alert('Enter some text first.');output('translateResult','Translation demo: A translation service/API must be connected to translate your text accurately.\n\nOriginal text:\n'+input);}
+function copyResult(id){let text=document.getElementById(id).textContent;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Please select and copy manually.'));else alert('Please select and copy manually.');}
+function getCalendar(){try{return JSON.parse(localStorage.getItem('cp_calendar')||'[]')}catch(e){return [];}}
+function addCalendar(){let title=document.getElementById('calendarTitle').value.trim(),date=document.getElementById('calendarDate').value;if(!title||!date)return alert('Enter a title and date.');let items=getCalendar();items.push({title,date});items.sort((a,b)=>a.date.localeCompare(b.date));localStorage.setItem('cp_calendar',JSON.stringify(items));document.getElementById('calendarTitle').value='';renderCalendar();}
+function renderCalendar(){let items=getCalendar(),box=document.getElementById('calendarList');if(!items.length){box.textContent='No content planned yet.';return;}box.innerHTML='';items.forEach((item,index)=>{let div=document.createElement('div');div.style.cssText='padding:9px 0;border-bottom:1px solid #34415c';let title=document.createElement('strong');title.textContent=item.title;let date=document.createElement('span');date.textContent=' — '+item.date+' ';let del=document.createElement('button');del.textContent='Delete';del.className='secondary';del.style.padding='6px 9px';del.onclick=()=>{let updated=getCalendar();updated.splice(index,1);localStorage.setItem('cp_calendar',JSON.stringify(updated));renderCalendar();};div.append(title,date,del);box.appendChild(div);});}
 renderCalendar();
+
+let chatConversationId=null,chatMessages=[],chatLoaded=false,chatSending=false;
+function renderChatMessages(){const box=document.getElementById('chatMessages');box.replaceChildren();if(!chatMessages.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='Hi! I’m ContentPilot AI. What are we creating or solving today?';box.appendChild(empty);return;}chatMessages.forEach(item=>{const bubble=document.createElement('div');bubble.className='chat-message '+(item.role==='user'?'user':'assistant');const role=document.createElement('span');role.className='chat-role';role.textContent=item.role==='user'?'You':'ContentPilot AI';const body=document.createElement('div');body.textContent=item.content;bubble.append(role,body);box.appendChild(bubble);});box.scrollTop=box.scrollHeight;}
+async function loadLatestChat(force=false){if(chatLoaded&&!force)return;const {data:sessionData}=await supabaseClient.auth.getSession();if(!sessionData.session){document.getElementById('chatMessages').innerHTML='<div class="chat-empty">Please sign in with GitHub to use Real Million Dollar Chat.</div>';return;}chatLoaded=true;document.getElementById('chatStatus').textContent='Loading your latest conversation...';const {data:latest,error}=await supabaseClient.from('conversations').select('id').order('updated_at',{ascending:false}).limit(1).maybeSingle();if(error){document.getElementById('chatStatus').textContent='Could not load chat history. You can still start a new chat.';return;}chatConversationId=latest?.id||null;chatMessages=[];if(chatConversationId){const {data:rows,error:messageError}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',chatConversationId).order('created_at',{ascending:true}).limit(100);if(!messageError&&rows)chatMessages=rows;}renderChatMessages();document.getElementById('chatStatus').textContent='Your saved conversation is ready.';}
+async function sendChatMessage(){if(chatSending)return;const input=document.getElementById('chatInput'),status=document.getElementById('chatStatus'),send=document.getElementById('sendChatButton'),message=input.value.trim();if(!message){status.textContent='Write a message first.';return;}const {data:sessionData}=await supabaseClient.auth.getSession(),session=sessionData.session;if(!session){status.textContent='Please sign in with GitHub first.';return;}chatSending=true;send.disabled=true;input.disabled=true;send.textContent='Thinking...';input.value='';chatMessages.push({role:'user',content:message});renderChatMessages();status.textContent='Your AI assistant is thinking...';try{const response=await fetch(SUPABASE_URL+'/functions/v1/ai-chat',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({message,conversation_id:chatConversationId})});const result=await response.json().catch(()=>({}));if(!response.ok){chatMessages.pop();chatMessages.push({role:'assistant',content:result.error||'The AI request failed. Please try again.'});status.textContent='Request failed. Check the message below.';}else{chatConversationId=result.conversation_id;chatMessages.push({role:'assistant',content:result.reply||'The AI returned an empty response.'});status.textContent=typeof result.remaining_today==='number'?result.remaining_today+' messages remaining today on your plan.':'Reply received.';}}catch(error){chatMessages.pop();chatMessages.push({role:'assistant',content:'Could not connect. Please check your connection and try again.'});status.textContent='Connection error.';}finally{chatSending=false;send.disabled=false;input.disabled=false;send.textContent='Send ↑';renderChatMessages();input.focus();}}
+document.getElementById('newChatButton').addEventListener('click',()=>{if(chatSending)return;chatConversationId=null;chatMessages=[];document.getElementById('chatStatus').textContent='New conversation started.';renderChatMessages();});
+document.getElementById('sendChatButton').addEventListener('click',sendChatMessage);
+document.getElementById('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMessage();}});
 </script>
 </body>
 </html>
-
