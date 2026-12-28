@@ -82,6 +82,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
   color:var(--green);padding:5px 9px;
   border-radius:20px;font-size:11px;
 }
+  .auth-card { margin: 0 0 18px; } .auth-row { display: flex; gap: 10px; flex-wrap: wrap; } .auth-row button { flex: 1; min-width: 170px; } .auth-status { margin: 10px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; } .auth-user { color: var(--green); font-weight: bold; }
 </style>
 </head>
 <body>
@@ -99,7 +100,23 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
   <p>One simple workspace for captions, content ideas,
   video scripts, hashtags and planning.</p>
 </div>
+<div class="card auth-card" id="authCard">
+  <h2>Account 🔐</h2>
 
+  <div class="auth-row">
+    <button id="githubSignIn" type="button">
+      Continue with GitHub
+    </button>
+
+    <button id="githubSignOut" class="secondary" type="button" hidden>
+      Sign out
+    </button>
+  </div>
+
+  <p class="auth-status" id="authStatus">
+    Checking sign-in status...
+  </p>
+</div>
 <div class="tabs">
   <button class="tab active" onclick="showTab('caption',this)">✍️ Caption</button>
   <button class="tab" onclick="showTab('ideas',this)">💡 Ideas</button>
@@ -253,9 +270,65 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
 ContentPilot AI © 2026<br>
 Made for creators, by creators.
 </footer>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-function showTab(id,btn){
+// SUPABASE CONNECTION
+const SUPABASE_URL = 'https://biunsscteiznwqroazaz.supabase.co';
+
+const SUPABASE_KEY = 'sb_publishable_TW5Ja5sad32FokD-oRuDvw_dPt1NzhO';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// GITHUB LOGIN
+const loginButton = document.getElementById('githubSignIn');
+const logoutButton = document.getElementById('githubSignOut');
+const authStatus = document.getElementById('authStatus');
+
+function updateAuth(session) {
+  const user = session?.user;
+
+  loginButton.hidden = !!user;
+  logoutButton.hidden = !user;
+
+  authStatus.textContent = user
+    ? 'Signed in as ' + (user.email || 'GitHub user')
+    : 'You are not signed in.';
+}
+
+loginButton.addEventListener('click', async () => {
+  authStatus.textContent = 'Connecting to GitHub...';
+
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: 'github',
+    options: {
+      redirectTo: window.location.origin + window.location.pathname
+    }
+  });
+
+  if (error) {
+    authStatus.textContent = error.message;
+  }
+});
+
+logoutButton.addEventListener('click', async () => {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    authStatus.textContent = error.message;
+  }
+});
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  updateAuth(session);
+});
+
+supabaseClient.auth.getSession().then(({ data }) => {
+  updateAuth(data.session);
+});
+  function showTab(id,btn){
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById(id).classList.add('active');
