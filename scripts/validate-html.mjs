@@ -20,6 +20,7 @@ for (const id of requiredIds) {
 
 const requiredSafetyGuards = [
   ['Content tool session epoch', 'if(requestEpoch!==contentToolEpoch)return;'],
+  ['Content tool active account guard', 'chatUserId!==requestUserId'],
   ['Latest chat stale-request guard', 'if(token!==chatLoadToken)return;if(!session)'],
   ['Chat send request token', 'if(requestToken!==chatSendToken)return;'],
   ['Initial auth event guard', 'authEventVersion===initialAuthVersion'],
