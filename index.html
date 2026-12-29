@@ -107,8 +107,9 @@ async function generateContentTool(feature,prompt,resultId,button){
     const response=await fetch(SUPABASE_URL+'/functions/v1/ai-content-tools',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({feature,prompt})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'The AI request failed. Please try again.');
-    outputBox.dataset.generatedText=result.result||'';outputBox.textContent=result.result||'The AI returned an empty response.';
-    if(typeof result.remaining_today==='number')outputBox.textContent+='\n\n— '+result.remaining_today+' AI requests remaining today.';
+    outputBox.dataset.generatedText=result.result||'';outputBox.replaceChildren();
+    if(result.result)renderAssistantMarkdown(outputBox,result.result);else outputBox.textContent='The AI returned an empty response.';
+    if(typeof result.remaining_today==='number'){const note=document.createElement('p');note.className='small';note.style.marginTop='14px';note.textContent='— '+result.remaining_today+' AI requests remaining today.';outputBox.appendChild(note);}
     if(document.getElementById('dashboard')?.classList.contains('active'))loadDashboard();
   }catch(error){outputBox.textContent=error.message||'Could not connect to ContentPilot AI.';}
   finally{if(button){button.disabled=false;button.textContent=original;}}
