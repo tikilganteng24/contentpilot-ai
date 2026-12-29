@@ -192,7 +192,33 @@ async function loadChatHistory(){
     if(requestToken===chatHistoryLoadToken)chatHistoryLoading=false;
   }
 }
-async function openSavedConversation(id){if(chatSending)return;const session=await getChatSession();if(!session){document.getElementById('chatStatus').textContent='Please sign in first.';return;}const userId=session.user.id,token=chatLoadToken;chatConversationId=id;chatMessages=[];renderChatMessages();document.getElementById('chatStatus').textContent='Loading conversation...';try{const {data:rows,error}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);if(error)throw error;const current=await getChatSession();if(!current||current.user.id!==userId||chatUserId!==userId||token!==chatLoadToken)return;chatMessages=rows||[];renderChatMessages();document.getElementById('chatStatus').textContent='Conversation loaded.';await loadChatHistory();}catch(error){console.error('Saved conversation load failed',error);if(chatUserId===userId)document.getElementById('chatStatus').textContent='Could not open this conversation. Please try again.';}}
+async function openSavedConversation(id){
+  if(chatSending)return;
+  let userId=null,token=chatLoadToken;
+  try{
+    const session=await getChatSession();
+    if(!session){document.getElementById('chatStatus').textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId)return;
+    token=++chatLoadToken;
+    chatConversationId=id;
+    chatMessages=[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Loading conversation...';
+    const {data:rows,error}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!current||current.user.id!==userId||chatUserId!==userId||token!==chatLoadToken)return;
+    chatMessages=rows||[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Conversation loaded.';
+    await loadChatHistory();
+  }catch(error){
+    console.error('Saved conversation load failed',error);
+    if(userId&&chatUserId===userId&&token===chatLoadToken)document.getElementById('chatStatus').textContent='Could not open this conversation. Please try again.';
+    else if(!userId)document.getElementById('chatStatus').textContent='Could not verify your sign-in. Please refresh and try again.';
+  }
+}
 function appendInlineMarkdown(parent,text){const pattern=/(`[^`]+`|\*\*[\s\S]+?\*\*|\*[^*\n]+\*)/g;let last=0,match;while((match=pattern.exec(text))!==null){if(match.index>last)parent.appendChild(document.createTextNode(text.slice(last,match.index)));const token=match[0];let node;if(token.startsWith('`')){node=document.createElement('code');node.textContent=token.slice(1,-1);node.style.cssText='background:#0d1629;padding:2px 5px;border-radius:4px;font-size:.92em';}else if(token.startsWith('**')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}else{node=document.createElement('em');node.textContent=token.slice(1,-1);}parent.appendChild(node);last=pattern.lastIndex;}if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)));}
 function renderAssistantMarkdown(container,markdown){
   const lines=String(markdown||'').replace(/\r/g,'').split('\n');
