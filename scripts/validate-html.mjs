@@ -18,17 +18,18 @@ for (const id of requiredIds) {
   if (!ids.includes(id)) throw new Error('Required interface element is missing: #' + id);
 }
 
-const labels = [...html.matchAll(/<label\\b([^>]*)>/gi)];
+const labels = [...html.matchAll(/<label\b([^>]*)>/gi)];
 for (const [index, match] of labels.entries()) {
-  const target = match[1].match(/\\bfor=["']([^"']+)["']/i)?.[1];
+  const target = match[1].match(/\bfor=["']([^"']+)["']/i)?.[1];
   if (!target || !ids.includes(target)) {
     throw new Error('Label ' + (index + 1) + ' is missing a valid associated control.');
   }
 }
 
+const divTags = [...html.matchAll(/<div\b([^>]*)>/gi)];
 for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 'translateResult']) {
-  const resultElement = html.match(new RegExp('<div\\\\b[^>]*\\\\bid=["\\\\']' + id + '["\\\\'][^>]*>'));
-  if (!resultElement || !/aria-live=["']polite["']/.test(resultElement[0])) {
+  const resultElement = divTags.find((match) => new RegExp('\\bid=["\\x27]' + id + '["\\x27]').test(match[1]));
+  if (!resultElement || !/\baria-live=["']polite["']/.test(resultElement[1])) {
     throw new Error('Generated result #' + id + ' must announce updates to assistive technology.');
   }
 }
