@@ -2,20 +2,20 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 if (scripts.length === 0) throw new Error('No inline JavaScript block found in index.html');
 
 for (const [index, match] of scripts.entries()) {
-  new Script(match[1], { filename: `index.html:inline-script-${index + 1}` });
+  new Script(match[1], { filename: \`index.html:inline-script-\${index + 1}\` });
 }
 
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/gi)].map((match) => match[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/gi)].map((match) => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
-if (duplicates.length) throw new Error(`Duplicate HTML IDs: ${[...new Set(duplicates)].join(', ')}`);
+if (duplicates.length) throw new Error(\`Duplicate HTML IDs: \${[...new Set(duplicates)].join(', ')}\`);
 
 const requiredIds = ['chatMessages', 'chatHistoryList', 'chatInput', 'sendChatButton', 'dashboardStatus', 'dashboardProgressBar'];
 for (const id of requiredIds) {
-  if (!ids.includes(id)) throw new Error(`Required interface element is missing: #${id}`);
+  if (!ids.includes(id)) throw new Error(\`Required interface element is missing: #\${id}\`);
 }
 
-console.log(`Validated ${scripts.length} inline script block(s), ${ids.length} unique IDs, and required chat/dashboard elements.`);
+console.log(\`Validated \${scripts.length} inline script block(s), \${ids.length} unique IDs, and required chat/dashboard elements.\`);
