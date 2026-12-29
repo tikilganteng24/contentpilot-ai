@@ -110,12 +110,13 @@ async function generateContentTool(feature,prompt,resultId,button){
     if(requestEpoch!==contentToolEpoch)return;
     if(!data.session)throw new Error('Please sign in first.');
     requestUserId=data.session.user.id;
+    if(chatUserId!==requestUserId)throw new Error('Your account is still loading. Please try again.');
     const response=await fetch(SUPABASE_URL+'/functions/v1/ai-content-tools',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({feature,prompt})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'The AI request failed. Please try again.');
     const {data:currentData,error:currentError}=await supabaseClient.auth.getSession();
     if(currentError)throw currentError;
-    if(requestEpoch!==contentToolEpoch||!currentData.session||currentData.session.user.id!==requestUserId)return;
+    if(requestEpoch!==contentToolEpoch||!currentData.session||currentData.session.user.id!==requestUserId||chatUserId!==requestUserId)return;
     outputBox.dataset.generatedText=result.result||'';outputBox.replaceChildren();
     if(result.result)renderAssistantMarkdown(outputBox,result.result);else outputBox.textContent='The AI returned an empty response.';
     if(typeof result.remaining_today==='number'){const note=document.createElement('p');note.className='small';note.style.marginTop='14px';note.textContent='— '+result.remaining_today+' AI requests remaining today.';outputBox.appendChild(note);}
