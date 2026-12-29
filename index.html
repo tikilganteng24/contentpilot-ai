@@ -97,7 +97,7 @@ async function generateContentTool(feature,prompt,resultId,button){
   const outputBox=document.getElementById(resultId),original=button?.textContent;
   if(!prompt.trim()){alert('Please enter your content details first.');return;}
   if(button){button.disabled=true;button.textContent='Creating...';}
-  outputBox.textContent='ContentPilot AI is creating your content...';
+  outputBox.dataset.generatedText='';outputBox.textContent='ContentPilot AI is creating your content...';
   try{
     const {data,error}=await supabaseClient.auth.getSession();
     if(error)throw error;
@@ -105,7 +105,7 @@ async function generateContentTool(feature,prompt,resultId,button){
     const response=await fetch(SUPABASE_URL+'/functions/v1/ai-content-tools',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({feature,prompt})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'The AI request failed. Please try again.');
-    outputBox.textContent=result.result||'The AI returned an empty response.';
+    outputBox.dataset.generatedText=result.result||'';outputBox.textContent=result.result||'The AI returned an empty response.';
     if(typeof result.remaining_today==='number')outputBox.textContent+='\n\n— '+result.remaining_today+' AI requests remaining today.';
     if(document.getElementById('dashboard')?.classList.contains('active'))loadDashboard();
   }catch(error){outputBox.textContent=error.message||'Could not connect to ContentPilot AI.';}
@@ -117,7 +117,7 @@ function makeScript(){const topic=document.getElementById('scriptTopic').value.t
 function makeHashtags(){const topic=document.getElementById('hashTopic').value.trim(),button=document.querySelector('#hashtags button[onclick="makeHashtags()"]');generateContentTool('hashtags',`Create a relevant hashtag set for this content topic: ${topic}. Provide 3 niche-specific, 5 topic-related, and 3 broader discovery hashtags. Avoid irrelevant or spammy tags. Return hashtags only, grouped by category.`,'hashResult',button);}
 
 function translateText(){const input=document.getElementById('translateInput').value.trim();if(!input)return alert('Enter some text first.');const direction=document.getElementById('translateDirection').value;const prompt='Translate the following text from '+direction+'. Preserve the original meaning, tone, names, punctuation, paragraph breaks, and formatting. Use natural, fluent language. Do not summarize, explain, or add information. Return only the translation.\n\nTEXT TO TRANSLATE:\n'+input;generateContentTool('translate',prompt,'translateResult',document.querySelector('#translate button.full'));}
-function copyResult(id){let text=document.getElementById(id).textContent;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Please select and copy manually.'));else alert('Please select and copy manually.');}
+function copyResult(id){const box=document.getElementById(id);let text=box.dataset.generatedText||box.textContent;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Please select and copy manually.'));else alert('Please select and copy manually.');}
 function getCalendar(){try{return JSON.parse(localStorage.getItem('cp_calendar')||'[]')}catch(e){return [];}}
 function addCalendar(){let title=document.getElementById('calendarTitle').value.trim(),date=document.getElementById('calendarDate').value;if(!title||!date)return alert('Enter a title and date.');let items=getCalendar();items.push({title,date});items.sort((a,b)=>a.date.localeCompare(b.date));localStorage.setItem('cp_calendar',JSON.stringify(items));document.getElementById('calendarTitle').value='';renderCalendar();}
 function renderCalendar(){let items=getCalendar(),box=document.getElementById('calendarList');if(!items.length){box.textContent='No content planned yet.';return;}box.innerHTML='';items.forEach((item,index)=>{let div=document.createElement('div');div.style.cssText='padding:9px 0;border-bottom:1px solid #34415c';let title=document.createElement('strong');title.textContent=item.title;let date=document.createElement('span');date.textContent=' — '+item.date+' ';let del=document.createElement('button');del.textContent='Delete';del.className='secondary';del.style.padding='6px 9px';del.onclick=()=>{let updated=getCalendar();updated.splice(index,1);localStorage.setItem('cp_calendar',JSON.stringify(updated));renderCalendar();};div.append(title,date,del);box.appendChild(div);});}
