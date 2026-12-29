@@ -1,0 +1,16 @@
+project_id = "biunsscteiznwqroazaz"
+
+[functions.ai-chat]
+verify_jwt = true
+
+[functions.ai-content-tools]
+verify_jwt = true
+
+[functions.create-midtrans-checkout]
+verify_jwt = true
+
+[functions.midtrans-webhook]
+verify_jwt = false
+
+[functions.sync-midtrans-payment]
+verify_jwt = true
