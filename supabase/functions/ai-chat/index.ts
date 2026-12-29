@@ -17,6 +17,11 @@ const PLAN_LIMITS: Record<string, number> = {
   business: 2000,
 };
 
+function safeTokenCount(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? Math.max(0, Math.floor(parsed)) : 0;
+}
+
 function jakartaUsageDate(): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Jakarta",
@@ -171,18 +176,6 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Could not load conversation history." }, 500);
   }
 
-  const { error: saveUserError } = await admin.from("messages").insert({
-    conversation_id: conversationId,
-    user_id: userId,
-    role: "user",
-    content: message,
-  });
-
-  if (saveUserError) {
-    await releaseReservation(admin, reservationId, userId);
-    return json({ error: "Could not save your message." }, 500);
-  }
-
   const input = [
     {
       role: "system",
@@ -235,8 +228,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The AI returned an empty response. Please try again." }, 502);
   }
 
-  const inputTokens = Math.max(0, Number(result.usage?.input_tokens ?? 0));
-  const outputTokens = Math.max(0, Number(result.usage?.output_tokens ?? 0));
+  const inputTokens = safeTokenCount(result.usage?.input_tokens);
+  const outputTokens = safeTokenCount(result.usage?.output_tokens);
   const estimatedCost = Math.max(0, (inputTokens * 0.10 + outputTokens * 0.50) / 1_000_000);
 
   const { data: completed, error: completionError } = await admin.rpc("complete_ai_chat_reservation", {
@@ -249,23 +242,32 @@ Deno.serve(async (req: Request) => {
   });
 
   if (completionError || completed !== true) {
+    await releaseReservation(admin, reservationId, userId);
     console.error("AI chat usage finalization failed", completionError?.message ?? "reservation not completed");
     return json({ error: "The AI generated a reply, but usage tracking could not be finalized. Please refresh and try again." }, 503);
   }
 
-  const { error: saveAssistantError } = await admin.from("messages").insert({
-    conversation_id: conversationId,
-    user_id: userId,
-    role: "assistant",
-    content: reply,
-    model: "gpt-6-luna",
-    input_tokens: inputTokens,
-    output_tokens: outputTokens,
-  });
+  const { error: saveMessagesError } = await admin.from("messages").insert([
+    {
+      conversation_id: conversationId,
+      user_id: userId,
+      role: "user",
+      content: message,
+    },
+    {
+      conversation_id: conversationId,
+      user_id: userId,
+      role: "assistant",
+      content: reply,
+      model: "gpt-6-luna",
+      input_tokens: inputTokens,
+      output_tokens: outputTokens,
+    },
+  ]);
 
-  if (saveAssistantError) {
-    console.error("Could not save assistant message", saveAssistantError.message);
-    return json({ error: "The reply was generated and usage recorded, but the message could not be saved. Please refresh your conversation." }, 500);
+  if (saveMessagesError) {
+    console.error("Could not save chat exchange", saveMessagesError.message);
+    return json({ error: "The reply was generated and usage recorded, but the conversation could not be saved. Please try again." }, 500);
   }
 
   const { error: conversationUpdateError } = await admin
