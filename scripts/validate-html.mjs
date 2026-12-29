@@ -18,4 +18,14 @@ for (const id of requiredIds) {
   if (!ids.includes(id)) throw new Error('Required interface element is missing: #' + id);
 }
 
+const requiredSafetyGuards = [
+  ['Content tool session epoch', 'if(requestEpoch!==contentToolEpoch)return;'],
+  ['Latest chat stale-request guard', 'if(token!==chatLoadToken)return;if(!session)'],
+  ['Chat send request token', 'if(requestToken!==chatSendToken)return;'],
+  ['Initial auth event guard', 'authEventVersion===initialAuthVersion'],
+];
+for (const [label, snippet] of requiredSafetyGuards) {
+  if (!html.includes(snippet)) throw new Error('Required safety guard is missing: ' + label);
+}
+
 console.log('Validated ' + scripts.length + ' inline script block(s), ' + ids.length + ' unique IDs, and required chat/dashboard elements.');
