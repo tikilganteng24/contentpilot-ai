@@ -9,6 +9,11 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: corsHeaders });
 const PLAN_LIMITS: Record<string, number> = { free: 20, starter: 100, pro: 500, business: 2000 };
 
+function safeTokenCount(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? Math.max(0, Math.floor(parsed)) : 0;
+}
+
 function jakartaDate(): string {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
@@ -106,16 +111,17 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The AI returned an empty response. Please try again." }, 502);
   }
 
-  const inputTokens = Math.max(0, Number(result.usage?.input_tokens ?? 0));
-  const outputTokens = Math.max(0, Number(result.usage?.output_tokens ?? 0));
+  const inputTokens = safeTokenCount(result.usage?.input_tokens);
+  const outputTokens = safeTokenCount(result.usage?.output_tokens);
   const cost = Math.max(0, (inputTokens * 0.10 + outputTokens * 0.50) / 1_000_000);
   const { data: completed, error: completionError } = await admin.rpc("complete_ai_chat_reservation", {
     p_reservation_id: reservationId, p_user_id: userId, p_model: "gpt-6-luna",
     p_input_tokens: inputTokens, p_output_tokens: outputTokens, p_estimated_cost_usd: cost, p_feature: "ai_content",
   });
   if (completionError || completed !== true) {
+    await release(admin, reservationId, userId);
     console.error("Content usage finalization failed", completionError?.message ?? "not completed");
-    return json({ error: "Content was generated, but usage tracking failed. Please contact support before retrying." }, 503);
+    return json({ error: "Content was generated, but usage tracking failed. Please try again." }, 503);
   }
   return json({ result: output, plan, remaining_today: Math.max(0, PLAN_LIMITS[plan] - Number(reservation.used_today ?? 0)) });
 });
