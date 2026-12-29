@@ -103,6 +103,12 @@ const initialAuthVersion=authEventVersion;
 supabaseClient.auth.getSession().then(({data,error})=>{if(error)throw error;if(authEventVersion===initialAuthVersion)updateAuth(data.session);}).catch(error=>{console.error('Initial session check failed',error);if(authEventVersion===initialAuthVersion)authStatus.textContent='Could not verify your sign-in yet. Please refresh and try again.';});
 function showTab(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');if(id==='chat')loadLatestChat();if(id==='dashboard')loadDashboard();}
 function output(id,text){document.getElementById(id).textContent=text;}
+async function fetchWithTimeout(url,options,timeoutMs=90000){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(url,{...options,signal:controller.signal});}
+  finally{clearTimeout(timeout);}
+}
 async function generateContentTool(feature,prompt,resultId,button){
   const outputBox=document.getElementById(resultId),original=button?.textContent,requestEpoch=contentToolEpoch;
   if(!prompt.trim()){alert('Please enter your content details first.');return;}
@@ -116,7 +122,7 @@ async function generateContentTool(feature,prompt,resultId,button){
     if(!data.session)throw new Error('Please sign in first.');
     requestUserId=data.session.user.id;
     if(chatUserId!==requestUserId)throw new Error('Your account is still loading. Please try again.');
-    const response=await fetch(SUPABASE_URL+'/functions/v1/ai-content-tools',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({feature,prompt})});
+    const response=await fetchWithTimeout(SUPABASE_URL+'/functions/v1/ai-content-tools',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({feature,prompt})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'The AI request failed. Please try again.');
     const {data:currentData,error:currentError}=await supabaseClient.auth.getSession();
@@ -128,15 +134,15 @@ async function generateContentTool(feature,prompt,resultId,button){
     if(document.getElementById('dashboard')?.classList.contains('active'))loadDashboard();
   }catch(error){
     const {data:currentData}=await supabaseClient.auth.getSession().catch(()=>({data:{session:null}}));
-    if(requestEpoch===contentToolEpoch&&(requestUserId===null||currentData.session?.user?.id===requestUserId))outputBox.textContent=error.message||'Could not connect to ContentPilot AI.';
+    if(requestEpoch===contentToolEpoch&&(requestUserId===null||currentData.session?.user?.id===requestUserId))outputBox.textContent=error.name==='AbortError'?'This request took too long. Please try again.':(error.message||'Could not connect to ContentPilot AI.');
   }finally{
     if(requestEpoch===contentToolEpoch&&button){button.disabled=false;button.textContent=original;delete button.dataset.contentToolOriginal;delete button.dataset.contentToolBusy;}
   }
 }
-function makeCaption(){const topic=document.getElementById('captionTopic').value.trim(),style=document.getElementById('captionStyle').value,button=document.querySelector('#caption button[onclick="makeCaption()"]');generateContentTool('caption',`Create a polished social media caption about: ${topic}\nTone: ${style}. Include a strong opening, natural engagement, and a suitable call to action.`,'captionResult',button);}
-function makeIdeas(){const niche=document.getElementById('ideaNiche').value.trim(),button=document.querySelector('#ideas button[onclick="makeIdeas()"]');generateContentTool('ideas',`Generate 10 original, specific, practical content ideas for this niche: ${niche}. For each idea include a hook and a one-sentence execution angle.`,'ideasResult',button);}
-function makeScript(){const topic=document.getElementById('scriptTopic').value.trim(),duration=document.getElementById('scriptDuration').value,style=document.getElementById('scriptStyle').value,button=document.querySelector('#script button[onclick="makeScript()"]');generateContentTool('script',`Write a ready-to-record short video script about: ${topic}\nDuration: ${duration}. Style: ${style}. Include a compelling opening hook, clear scene/dialogue progression, and a memorable ending.`,'scriptResult',button);}
-function makeHashtags(){const topic=document.getElementById('hashTopic').value.trim(),button=document.querySelector('#hashtags button[onclick="makeHashtags()"]');generateContentTool('hashtags',`Create a relevant hashtag set for this content topic: ${topic}. Provide 3 niche-specific, 5 topic-related, and 3 broader discovery hashtags. Avoid irrelevant or spammy tags. Return hashtags only, grouped by category.`,'hashResult',button);}
+function makeCaption(){const topic=document.getElementById('captionTopic').value.trim(),style=document.getElementById('captionStyle').value,button=document.querySelector('#caption button[onclick="makeCaption()"]');if(!topic){alert('Enter a topic first.');document.getElementById('captionTopic').focus();return;}generateContentTool('caption',`Create a polished social media caption about: ${topic}\nTone: ${style}. Include a strong opening, natural engagement, and a suitable call to action.`,'captionResult',button);}
+function makeIdeas(){const niche=document.getElementById('ideaNiche').value.trim(),button=document.querySelector('#ideas button[onclick="makeIdeas()"]');if(!niche){alert('Enter your content niche first.');document.getElementById('ideaNiche').focus();return;}generateContentTool('ideas',`Generate 10 original, specific, practical content ideas for this niche: ${niche}. For each idea include a hook and a one-sentence execution angle.`,'ideasResult',button);}
+function makeScript(){const topic=document.getElementById('scriptTopic').value.trim(),duration=document.getElementById('scriptDuration').value,style=document.getElementById('scriptStyle').value,button=document.querySelector('#script button[onclick="makeScript()"]');if(!topic){alert('Enter a video topic first.');document.getElementById('scriptTopic').focus();return;}generateContentTool('script',`Write a ready-to-record short video script about: ${topic}\nDuration: ${duration}. Style: ${style}. Include a compelling opening hook, clear scene/dialogue progression, and a memorable ending.`,'scriptResult',button);}
+function makeHashtags(){const topic=document.getElementById('hashTopic').value.trim(),button=document.querySelector('#hashtags button[onclick="makeHashtags()"]');if(!topic){alert('Enter a content topic first.');document.getElementById('hashTopic').focus();return;}generateContentTool('hashtags',`Create a relevant hashtag set for this content topic: ${topic}. Provide 3 niche-specific, 5 topic-related, and 3 broader discovery hashtags. Avoid irrelevant or spammy tags. Return hashtags only, grouped by category.`,'hashResult',button);}
 
 function translateText(){const input=document.getElementById('translateInput').value.trim();if(!input)return alert('Enter some text first.');const source=document.getElementById('translateSource').value;const target=document.getElementById('translateTarget').value;if(source===target)return alert('Choose two different languages.');const prompt=(source==='Auto-detect'?'Detect the source language automatically and translate':'Translate from '+source)+' into '+target+'. Preserve the original meaning, tone, names, punctuation, paragraph breaks, and formatting. Use natural, fluent language appropriate for native speakers. Do not summarize, explain, or add information. Return only the translation.\n\nTEXT TO TRANSLATE:\n'+input;generateContentTool('translate',prompt,'translateResult',document.querySelector('#translate button.full'));}
 function copyResult(id){const box=document.getElementById(id);let text=box.dataset.generatedText||box.textContent;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Please select and copy manually.'));else alert('Please select and copy manually.');}
@@ -300,7 +306,7 @@ async function sendChatMessage(){
     if(chatUserId!==userId){status.textContent='Your account is still loading. Please try again.';return;}
     input.value='';send.textContent='Thinking...';
     chatMessages.push({role:'user',content:message});renderChatMessages();status.textContent='Your AI assistant is thinking...';
-    const response=await fetch(SUPABASE_URL+'/functions/v1/ai-chat',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({message,conversation_id:chatConversationId})});
+    const response=await fetchWithTimeout(SUPABASE_URL+'/functions/v1/ai-chat',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({message,conversation_id:chatConversationId})});
     const result=await response.json().catch(()=>({}));
     const current=await getChatSession();
     if(requestToken!==chatSendToken||!current||current.user.id!==userId||chatUserId!==userId)return;
@@ -309,7 +315,7 @@ async function sendChatMessage(){
   }catch(error){
     console.error('Chat request failed',error);
     const current=await getChatSession().catch(()=>null);
-    if(requestToken===chatSendToken&&userId&&current&&current.user.id===userId&&chatUserId===userId){chatMessages.pop();chatMessages.push({role:'assistant',content:'Could not connect. Please check your connection and try again.'});status.textContent='Connection error.';}
+    if(requestToken===chatSendToken&&userId&&current&&current.user.id===userId&&chatUserId===userId){chatMessages.pop();chatMessages.push({role:'assistant',content:error.name==='AbortError'?'The request timed out. Please try again.':'Could not connect. Please check your connection and try again.'});status.textContent=error.name==='AbortError'?'Request timed out.':'Connection error.';}
     else if(requestToken===chatSendToken&&!userId){status.textContent='Could not verify your sign-in. Please refresh and try again.';}
   }finally{
     if(requestToken===chatSendToken){
