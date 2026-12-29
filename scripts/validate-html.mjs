@@ -44,7 +44,7 @@ const requiredSafetyGuards = [
   ['Caption empty-input guard', "if(!topic){alert('Enter a topic first.')"],
   ['Ideas empty-input guard', "if(!niche){alert('Enter your content niche first.')"],
   ['Script empty-input guard', "if(!topic){alert('Enter a video topic first.')"],
-  ['Hashtag empty-input guard', "if(!topic){alert('Enter a content topic first.)"],
+  ['Hashtag empty-input guard', "if(!topic){alert('Enter a content topic first.')"],
 ];
 for (const [label, snippet] of requiredSafetyGuards) {
   if (!html.includes(snippet)) throw new Error('Required safety guard is missing: ' + label);
