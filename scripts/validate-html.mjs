@@ -18,6 +18,21 @@ for (const id of requiredIds) {
   if (!ids.includes(id)) throw new Error('Required interface element is missing: #' + id);
 }
 
+const labels = [...html.matchAll(/<label\\b([^>]*)>/gi)];
+for (const [index, match] of labels.entries()) {
+  const target = match[1].match(/\\bfor=["']([^"']+)["']/i)?.[1];
+  if (!target || !ids.includes(target)) {
+    throw new Error('Label ' + (index + 1) + ' is missing a valid associated control.');
+  }
+}
+
+for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 'translateResult']) {
+  const resultElement = html.match(new RegExp('<div\\\\b[^>]*\\\\bid=["\\\\']' + id + '["\\\\'][^>]*>'));
+  if (!resultElement || !/aria-live=["']polite["']/.test(resultElement[0])) {
+    throw new Error('Generated result #' + id + ' must announce updates to assistive technology.');
+  }
+}
+
 const requiredSafetyGuards = [
   ['Content tool session epoch', 'if(requestEpoch!==contentToolEpoch)return;'],
   ['Content tool active account guard', 'chatUserId!==requestUserId'],
