@@ -201,10 +201,15 @@ Deno.serve(async (req: Request) => {
         input,
         max_output_tokens: 1200,
       }),
+      signal: AbortSignal.timeout(70_000),
     });
-  } catch {
+  } catch (error) {
     await releaseReservation(admin, reservationId, userId);
-    return json({ error: "The AI provider could not be reached. Please try again." }, 502);
+    if (error instanceof Error && error.name === "AbortError") {
+      return json({ error: "The AI provider took too long to respond. Your reserved request was released. Please try again." }, 504);
+    }
+    console.error("AI chat provider connection failed", error);
+    return json({ error: "The AI provider could not be reached. Your reserved request was released." }, 502);
   }
 
   const result = await aiResponse.json().catch(() => ({}));
