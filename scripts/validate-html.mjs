@@ -40,7 +40,7 @@ for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 
 const imageGeneratorGuards = [
   ['Image reference size guard', 'file.size>8*1024*1024'],
   ['Image reference MIME allowlist', "!['image/png','image/jpeg','image/webp'].includes(file.type)"],
-  ['Image generation remains disabled pending cost approval', 'id="generateImageButton" type="button" disabled'],
+  ['Image generation remains disabled pending cost approval', 'id="generateImageButton" type="button" onclick="generateImage()" disabled'],
 ];
 for (const [label, snippet] of imageGeneratorGuards) {
   if (!html.includes(snippet)) throw new Error('Image Generator guard is missing: ' + label);
