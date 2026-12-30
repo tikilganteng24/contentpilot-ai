@@ -11,7 +11,7 @@ Deno.serve(async(req:Request)=>{
  const headers=req.headers;
  const transmissionId=headers.get("paypal-transmission-id")??"",transmissionTime=headers.get("paypal-transmission-time")??"",certUrl=headers.get("paypal-cert-url")??"",authAlgo=headers.get("paypal-auth-algo")??"",transmissionSig=headers.get("paypal-transmission-sig")??"";
  if(!transmissionId||!transmissionTime||!certUrl||!authAlgo||!transmissionSig||!event.id)return json({error:"Missing PayPal signature fields."},400);
- const sandbox=Deno.env.get("PAYPAL_IS_SANDBOX")!=="false",base=sandbox?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com";
+ const sandbox=true,base=sandbox?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com";
  try{
   const access=await token(base,id,secret);
   const verification=await api(base,"/v1/notifications/verify-webhook-signature",access,"POST",{auth_algo:authAlgo,cert_url:certUrl, transmission_id:transmissionId,transmission_sig:transmissionSig,transmission_time:transmissionTime,webhook_id:webhookId,webhook_event:event});
