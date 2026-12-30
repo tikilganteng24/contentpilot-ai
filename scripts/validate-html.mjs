@@ -11,6 +11,7 @@ const aiChatFunction = readFileSync(new URL('../supabase/functions/ai-chat/index
 const contentToolsFunction = readFileSync(new URL('../supabase/functions/ai-content-tools/index.ts', import.meta.url), 'utf8');
 const checkoutFunction = readFileSync(new URL('../supabase/functions/create-midtrans-checkout/index.ts', import.meta.url), 'utf8');
 const midtransWebhookFunction = readFileSync(new URL('../supabase/functions/midtrans-webhook/index.ts', import.meta.url), 'utf8');
+const syncPaymentFunction = readFileSync(new URL('../supabase/functions/sync-midtrans-payment/index.ts', import.meta.url), 'utf8');
 const usdPricingMigration = readFileSync(new URL('../supabase/migrations/20261230090904_add_usd_base_pricing_and_gateway_settings.sql', import.meta.url), 'utf8');
 const dynamicIdrMigration = readFileSync(new URL('../supabase/migrations/20261230091718_allow_dynamic_idr_checkout_amounts.sql', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
@@ -191,6 +192,10 @@ if (!midtransWebhookFunction.includes('sha512Hex(orderId + statusCode + grossAmo
     !midtransWebhookFunction.includes('process_midtrans_notification') ||
     !midtransWebhookFunction.includes('/v2/')) {
   throw new Error('Midtrans webhook must validate its signature, re-check transaction status, and process idempotently.');
+}
+if (!midtransWebhookFunction.includes('AbortSignal.timeout(10000)') ||
+    !syncPaymentFunction.includes('AbortSignal.timeout(10000)')) {
+  throw new Error('Midtrans webhook and manual status sync must have bounded provider requests.');
 }
 if (!html.includes('latest published USD/IDR reference rate') || !html.includes('PayPal is not available yet')) {
   throw new Error('Pricing UI must disclose the reference FX rate and PayPal availability accurately.');
