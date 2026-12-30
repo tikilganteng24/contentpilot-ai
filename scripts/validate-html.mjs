@@ -59,6 +59,10 @@ for (const [label, snippet] of imageFrontendGuards) {
   if (!html.includes(snippet)) throw new Error('Image Generator frontend guard is missing: ' + label);
 }
 
+if (!imageFunction.includes('error.name === "TimeoutError"') ||
+    !imageFunction.includes('releaseImage(admin, imageReservationId, userId)')) {
+  throw new Error('Image Generator must release both reservations when the provider times out.');
+}
 const imageBackendGuards = [
   ['Server-side image feature flag defaults off', 'Deno.env.get("IMAGE_GENERATION_ENABLED") !== "true"'],
   ['One image per user per day reservation', 'reserve_ai_image_generation'],
@@ -94,8 +98,9 @@ for (const [label, source] of [['AI chat', aiChatFunction], ['Content tools', co
   if (!source.includes('signal: AbortSignal.timeout(70_000)')) {
     throw new Error(label + ' must have a server-side provider timeout.');
   }
-  if (!source.includes('Your reserved request was released. Please try again.')) {
-    throw new Error(label + ' must release its quota reservation on provider timeout.');
+  if (!source.includes('Your reserved request was released. Please try again.') ||
+      !source.includes('error.name === "TimeoutError"')) {
+    throw new Error(label + ' must release its quota reservation and classify provider timeouts.');
   }
 }
 
