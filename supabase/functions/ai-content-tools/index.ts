@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     await release(admin, reservationId, userId);
-    if (error instanceof Error && error.name === "AbortError") {
+    if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
       return json({ error: "The AI provider took too long to respond. Your reserved request was released. Please try again." }, 504);
     }
     console.error("Content tool provider connection failed", error);
