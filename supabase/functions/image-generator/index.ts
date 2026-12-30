@@ -185,8 +185,13 @@ Deno.serve(async (req: Request) => {
   if (!providerResponse.ok) {
     const retryAfter = parseRetryAfter(providerResponse);
     const failedStatus = providerResponse.status;
-    const errorText = await providerResponse.text().catch(() => "");
-    console.error("Free image provider rejected request", failedStatus, errorText.slice(0, 300));
+    // Provider errors can be binary image payloads (including JPEG notices).
+    // Never dump response bodies into logs; record only safe diagnostic metadata.
+    console.error("Free image provider rejected request", {
+      status: failedStatus,
+      contentType,
+      retryAfter: providerResponse.headers.get("retry-after") ?? "not provided",
+    });
     await admin.rpc("release_ai_image_generation", { p_reservation_id: imageReservationId, p_user_id: userId });
     if (failedStatus === 400 || failedStatus === 402 || failedStatus === 429) {
       return json(
@@ -202,8 +207,10 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!isImageResponse) {
-    const unexpected = await providerResponse.text().catch(() => "");
-    console.error("Free image provider returned a non-image response", contentType, unexpected.slice(0, 300));
+    console.error("Free image provider returned a non-image response", {
+      contentType,
+      status: providerResponse.status,
+    });
     await admin.rpc("release_ai_image_generation", { p_reservation_id: imageReservationId, p_user_id: userId });
     return json({ error: "The free image provider returned an invalid response. Your daily allowance was restored." }, 502);
   }
