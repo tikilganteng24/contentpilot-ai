@@ -16,6 +16,7 @@ const paypalCreateFunction = readFileSync(new URL('../supabase/functions/create-
 const paypalCaptureFunction = readFileSync(new URL('../supabase/functions/capture-paypal-order/index.ts', import.meta.url), 'utf8');
 const paypalWebhookFunction = readFileSync(new URL('../supabase/functions/paypal-webhook/index.ts', import.meta.url), 'utf8');
 const paypalFoundationMigration = readFileSync(new URL('../supabase/migrations/20261230121047_add_paypal_usd_checkout_foundation.sql', import.meta.url), 'utf8');
+const midtransRefundMigration = readFileSync(new URL('../supabase/migrations/20261230153247_harden_midtrans_refund_amount_validation.sql', import.meta.url), 'utf8');
 const usdPricingMigration = readFileSync(new URL('../supabase/migrations/20261230090904_add_usd_base_pricing_and_gateway_settings.sql', import.meta.url), 'utf8');
 const dynamicIdrMigration = readFileSync(new URL('../supabase/migrations/20261230091718_allow_dynamic_idr_checkout_amounts.sql', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
@@ -195,8 +196,17 @@ for (const [label, snippet] of [
 }
 if (!midtransWebhookFunction.includes('sha512Hex(orderId + statusCode + grossAmount + signatureKey)') ||
     !midtransWebhookFunction.includes('process_midtrans_notification') ||
+    !midtransWebhookFunction.includes('p_refund_amount: refundAmount') ||
+    !midtransWebhookFunction.includes('String(verified.currency ?? "").toUpperCase() !== "IDR"') ||
+    !syncPaymentFunction.includes('p_refund_amount: refundAmount') ||
+    !syncPaymentFunction.includes('String(tx.currency ?? "").toUpperCase() !== "IDR"') ||
     !midtransWebhookFunction.includes('/v2/')) {
   throw new Error('Midtrans webhook must validate its signature, re-check transaction status, and process idempotently.');
+}
+if (!midtransRefundMigration.includes('refunded_amount_idr') ||
+    !midtransRefundMigration.includes('create or replace function public.process_midtrans_notification') ||
+    !midtransRefundMigration.includes('grant execute on function public.process_midtrans_notification(text,text,text,text,text,text,numeric) to service_role')) {
+  throw new Error('Midtrans refund migration must be repeatable, record refund amounts, and restrict execution to service_role.');
 }
 if (!midtransWebhookFunction.includes('AbortSignal.timeout(10000)') ||
     !syncPaymentFunction.includes('AbortSignal.timeout(10000)')) {
