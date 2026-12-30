@@ -75,6 +75,8 @@ const imageBackendGuards = [
   ['Shared provider cooldown reservation', 'reserve_pollinations_image_slot'],
   ['Atomic zero-cost image usage tracking', 'complete_free_ai_image_generation'],
   ['No-key Pollinations image endpoint', 'https://image.pollinations.ai/prompt/'],
+  ['Provider HTTP errors are rejected even when response MIME type is image/jpeg', 'if (!providerResponse.ok) {'],
+  ['HTTP 400 rate-limit banners are treated as provider-busy errors', 'failedStatus === 400 || failedStatus === 402 || failedStatus === 429'],
   ['Provider timeout stays under Edge Function ceiling', 'AbortSignal.timeout(115_000)'],
   ['Binary image response', 'return new Response(imageBytes, { status: 200, headers })'],
   ['Free daily limit constant', 'FREE_IMAGE_DAILY_LIMIT = 5'],
