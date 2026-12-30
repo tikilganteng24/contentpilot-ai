@@ -12,6 +12,10 @@ const contentToolsFunction = readFileSync(new URL('../supabase/functions/ai-cont
 const checkoutFunction = readFileSync(new URL('../supabase/functions/create-midtrans-checkout/index.ts', import.meta.url), 'utf8');
 const midtransWebhookFunction = readFileSync(new URL('../supabase/functions/midtrans-webhook/index.ts', import.meta.url), 'utf8');
 const syncPaymentFunction = readFileSync(new URL('../supabase/functions/sync-midtrans-payment/index.ts', import.meta.url), 'utf8');
+const paypalCreateFunction = readFileSync(new URL('../supabase/functions/create-paypal-order/index.ts', import.meta.url), 'utf8');
+const paypalCaptureFunction = readFileSync(new URL('../supabase/functions/capture-paypal-order/index.ts', import.meta.url), 'utf8');
+const paypalWebhookFunction = readFileSync(new URL('../supabase/functions/paypal-webhook/index.ts', import.meta.url), 'utf8');
+const paypalFoundationMigration = readFileSync(new URL('../supabase/migrations/20261230123000_add_paypal_usd_checkout_foundation.sql', import.meta.url), 'utf8');
 const usdPricingMigration = readFileSync(new URL('../supabase/migrations/20261230090904_add_usd_base_pricing_and_gateway_settings.sql', import.meta.url), 'utf8');
 const dynamicIdrMigration = readFileSync(new URL('../supabase/migrations/20261230091718_allow_dynamic_idr_checkout_amounts.sql', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
@@ -198,8 +202,28 @@ if (!midtransWebhookFunction.includes('AbortSignal.timeout(10000)') ||
     !syncPaymentFunction.includes('AbortSignal.timeout(10000)')) {
   throw new Error('Midtrans webhook and manual status sync must have bounded provider requests.');
 }
-if (!html.includes('latest published USD/IDR reference rate') || !html.includes('PayPal is not available yet')) {
-  throw new Error('Pricing UI must disclose the reference FX rate and PayPal availability accurately.');
+if (!html.includes('id="checkoutMarket"') ||
+    !html.includes("create-paypal-order") ||
+    !html.includes("create-midtrans-checkout") ||
+    !html.includes("updatePlanCurrency") ||
+    !html.includes("Final amount is recalculated securely at checkout")) {
+  throw new Error('Dual-currency pricing UI must route USD to PayPal and IDR to Midtrans, with an indicative FX disclosure.');
+}
+for (const [label, source, snippets] of [
+  ['PayPal order creation', paypalCreateFunction, ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'intent:"CAPTURE"', 'currency:"USD"', 'payment_provider_settings']],
+  ['PayPal order capture', paypalCaptureFunction, ['authData.user.id', 'amount_minor', 'amount_currency', 'process_paypal_payment_event', 'status!=="COMPLETED"']],
+  ['PayPal webhook', paypalWebhookFunction, ['verify-webhook-signature', 'verification_status!=="SUCCESS"', 'process_paypal_payment_event', 'PAYMENT.CAPTURE.COMPLETED']],
+]) {
+  for (const snippet of snippets) if (!source.includes(snippet)) throw new Error(label + ' guard missing: ' + snippet);
+}
+for (const snippet of [
+  "check (provider in ('midtrans','paypal'))",
+  "check (currency in ('IDR','USD'))",
+  "check (amount_currency is null or amount_currency in ('IDR','USD'))",
+  "process_paypal_payment_event",
+  "set enabled=false,currency='USD'"
+]) {
+  if (!paypalFoundationMigration.includes(snippet)) throw new Error('PayPal foundation migration guard missing: ' + snippet);
 }
 
 console.log('Validated ' + scripts.length + ' inline script block(s), ' + ids.length + ' unique IDs, and required chat/dashboard elements.');
