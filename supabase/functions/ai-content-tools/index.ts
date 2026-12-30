@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const feature = typeof body.feature === "string" ? body.feature : "";
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-  if (!["caption", "ideas", "script", "hashtags", "translate"].includes(feature)) return json({ error: "Unsupported content tool." }, 400);
+  if (!["caption", "ideas", "script", "hashtags", "translate", "repurpose"].includes(feature)) return json({ error: "Unsupported content tool." }, 400);
   if (!prompt || prompt.length > 6000) return json({ error: "Please enter a prompt (maximum 6,000 characters)." }, 400);
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
