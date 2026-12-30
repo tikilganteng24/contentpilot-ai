@@ -111,11 +111,14 @@ button:focus:not(:focus-visible){outline:none}
 <p id="imageGeneratorStatus" class="small" role="status" aria-live="polite">Free image generation: 5 images per signed-in account per Jakarta day. The free provider adds its watermark and allows one generation every 45 seconds across the app. Reference-image editing and advanced quality controls are not available in this free version.</p>
 <div id="imageResult" class="result" aria-live="polite" aria-atomic="true">Your generated image will appear here.</div>
 </div></section>
-<section id="plans" class="section"><p class="small">Prices are set in USD. Midtrans checkout is charged in IDR using the latest published USD/IDR reference rate. PayPal is not available yet.</p>
+<section id="plans" class="section"><p class="small">Choose your payment market. Indonesian customers pay in IDR through Midtrans; international customers pay in USD through PayPal.</p>
+<label for="checkoutMarket">Payment market</label>
+<select id="checkoutMarket" onchange="updatePlanCurrency()"><option value="IDR">Indonesia · IDR · Midtrans</option><option value="USD">International · USD · PayPal</option></select>
+<p class="small" id="pricingRateNote" aria-live="polite">Prices are being prepared…</p>
 <div class="card"><h2>Free Plan</h2><div class="price">Rp0 <span class="small">/ month</span></div><div class="features">✓ 20 AI requests per day (shared across chat and content tools)<br>✓ Basic content tools<br>✓ Simple planning</div></div>
-<div class="card"><h2>Starter</h2><div class="price">$3.99 <span class="small">/ 30 days · USD</span></div><div class="features">✓ 100 AI requests per day (shared across chat and content tools)<br>✓ Creative tools<br>✓ Content planning</div><button class="full" onclick="startCheckout('starter')">Choose Starter</button></div>
-<div class="card"><h2>Pro ⭐</h2><div class="price">$9.99 <span class="small">/ 30 days · USD</span></div><div class="features">✓ 500 AI requests per day (shared across chat and content tools)<br>✓ Advanced content tools<br>✓ Creator workspace</div><button class="full" onclick="startCheckout('pro')">Choose Pro</button></div>
-<div class="card"><h2>Business</h2><div class="price">$19.99 <span class="small">/ 30 days · USD</span></div><div class="features">✓ 2,000 AI requests per day (shared across chat and content tools)<br>✓ Business workspace<br>✓ Team planning</div><button class="full" onclick="startCheckout('business')">Choose Business</button></div>
+<div class="card"><h2>Starter</h2><div class="price" id="starterPrice">$3.99 <span class="small">/ 30 days · USD</span></div><div class="features">✓ 100 AI requests per day (shared across chat and content tools)<br>✓ Creative tools<br>✓ Content planning</div><button class="full" onclick="startCheckout('starter')">Choose Starter</button></div>
+<div class="card"><h2>Pro ⭐</h2><div class="price" id="proPrice">$9.99 <span class="small">/ 30 days · USD</span></div><div class="features">✓ 500 AI requests per day (shared across chat and content tools)<br>✓ Advanced content tools<br>✓ Creator workspace</div><button class="full" onclick="startCheckout('pro')">Choose Pro</button></div>
+<div class="card"><h2>Business</h2><div class="price" id="businessPrice">$19.99 <span class="small">/ 30 days · USD</span></div><div class="features">✓ 2,000 AI requests per day (shared across chat and content tools)<br>✓ Business workspace<br>✓ Team planning</div><button class="full" onclick="startCheckout('business')">Choose Business</button></div>
 </section>
 </main>
 <footer>ContentPilot AI © 2026<br>Made for creators, by creators.</footer>
@@ -133,9 +136,10 @@ googleButton.addEventListener('click',async()=>{googleButton.disabled=true;authS
 emailButton.addEventListener('click',async()=>{const email=emailInput.value.trim();if(!email||!emailInput.checkValidity()){authStatus.textContent='Enter a valid email address first.';emailInput.focus();return;}emailButton.disabled=true;authStatus.textContent='Sending your secure sign-in link...';try{const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin+window.location.pathname}});authStatus.textContent=error?'Could not send sign-in link: '+error.message:'Check your inbox for your secure ContentPilot AI sign-in link. It may take a minute to arrive.';}catch(error){console.error('Email sign-in request failed',error);authStatus.textContent='Could not send sign-in link. Please try again.';}finally{emailButton.disabled=false;}});
 logoutButton.addEventListener('click',async()=>{logoutButton.disabled=true;try{const {error}=await supabaseClient.auth.signOut();if(error)authStatus.textContent='Could not sign out: '+error.message;}catch(error){console.error('Sign-out failed',error);authStatus.textContent='Could not sign out. Please try again.';}finally{logoutButton.disabled=false;}});
 let authEventVersion=0;
-supabaseClient.auth.onAuthStateChange((event,session)=>{authEventVersion++;updateAuth(session);if(session&&document.getElementById('chat').classList.contains('active'))loadLatestChat(true);if(document.getElementById('dashboard').classList.contains('active'))loadDashboard();});
+supabaseClient.auth.onAuthStateChange((event,session)=>{authEventVersion++;updateAuth(session);if(session)handlePayPalReturn(session);if(session&&document.getElementById('chat').classList.contains('active'))loadLatestChat(true);if(document.getElementById('dashboard').classList.contains('active'))loadDashboard();});
 const initialAuthVersion=authEventVersion;
-supabaseClient.auth.getSession().then(({data,error})=>{if(error)throw error;if(authEventVersion===initialAuthVersion)updateAuth(data.session);}).catch(error=>{console.error('Initial session check failed',error);if(authEventVersion===initialAuthVersion)authStatus.textContent='Could not verify your sign-in yet. Please refresh and try again.';});
+supabaseClient.auth.getSession().then(({data,error})=>{if(error)throw error;if(authEventVersion===initialAuthVersion)updateAuth(data.session);if(data.session)handlePayPalReturn(data.session);}).catch(error=>{console.error('Initial session check failed',error);if(authEventVersion===initialAuthVersion)authStatus.textContent='Could not verify your sign-in yet. Please refresh and try again.';});
+updatePlanCurrency();
 function showTab(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');if(id==='chat')loadLatestChat();if(id==='dashboard')loadDashboard();}
 function output(id,text){document.getElementById(id).textContent=text;}
 async function fetchWithTimeout(url,options,timeoutMs=90000){
@@ -274,7 +278,702 @@ function formatDashboardCost(value){const amount=Number(value)||0;return new Int
 function clearDashboard(message){['dashboardPlan','dashboardUsed','dashboardRemaining','dashboardCost','dashboardInputTokens','dashboardOutputTokens'].forEach(id=>setDashboardText(id,'—'));setDashboardText('dashboardGreeting','Your plan and AI usage at a glance.');setDashboardText('dashboardStatus',message);setDashboardText('dashboardPlanNote','Your active account tier');setDashboardText('dashboardLimitNote','Shared daily allowance');const bar=document.getElementById('dashboardProgressBar');if(bar)bar.style.width='0%';const progress=document.getElementById('dashboardProgress');if(progress)progress.setAttribute('aria-valuenow','0');}
 async function loadBillingDashboard(userId){const summary=document.getElementById('subscriptionSummary'),history=document.getElementById('billingHistory');if(!summary||!history)return;summary.textContent='Loading subscription status...';history.textContent='Loading payment history...';const [subResult,payResult]=await Promise.all([supabaseClient.from('subscriptions').select('plan,status,current_period_end,created_at').eq('user_id',userId).eq('status','active').gt('current_period_end',new Date().toISOString()).order('current_period_end',{ascending:false}).limit(1).maybeSingle(),supabaseClient.from('payments').select('order_id,plan,amount_idr,currency,base_currency,base_amount_minor,status,created_at,paid_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(5)]);if(subResult.error)throw subResult.error;if(payResult.error)throw payResult.error;const sub=subResult.data;if(sub&&sub.status==='active'){const end=sub.current_period_end?new Date(sub.current_period_end).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}):'Not available';summary.textContent=sub.plan.charAt(0).toUpperCase()+sub.plan.slice(1)+' plan · Active until '+end+'.';}else{summary.textContent='You are currently on the Free plan. Choose a paid plan to upgrade.';}history.replaceChildren();if(!payResult.data||!payResult.data.length){const empty=document.createElement('div');empty.className='billing-empty';empty.textContent='No payments yet.';history.appendChild(empty);return;}payResult.data.forEach(payment=>{const row=document.createElement('div');row.className='billing-row';const left=document.createElement('div');const title=document.createElement('strong');const displayAmount=payment.base_currency==='USD'&&payment.base_amount_minor!==null&&payment.base_amount_minor!==undefined&&Number.isFinite(Number(payment.base_amount_minor))&&Number(payment.base_amount_minor)>=0?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(payment.base_amount_minor)/100):'Rp'+Number(payment.amount_idr).toLocaleString('id-ID');title.textContent=payment.plan.charAt(0).toUpperCase()+payment.plan.slice(1)+' · '+displayAmount;date.textContent=new Date(payment.created_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});left.append(title,date);const right=document.createElement('div');right.style.cssText='display:flex;flex-direction:column;align-items:flex-end;gap:7px';const status=document.createElement('strong');status.textContent=({partially_refunded:'PARTIAL REFUND',chargeback:'CHARGEBACK',cancelled:'CANCELLED',expired:'EXPIRED',refunded:'REFUNDED',paid:'PAID',pending:'PENDING',failed:'FAILED'})[payment.status]||payment.status.toUpperCase();status.style.color=payment.status==='paid'?'#36d6a0':payment.status==='pending'?'#f5c76b':'#9ca9c2';right.appendChild(status);if(['pending','paid','partially_refunded','failed'].includes(payment.status)){const sync=document.createElement('button');sync.type='button';sync.className='secondary';sync.textContent=payment.status==='pending'?'Check payment':'Refresh status';sync.style.cssText='font-size:12px;padding:7px 10px';sync.addEventListener('click',()=>syncPayment(payment.order_id,sync));right.appendChild(sync);}row.append(left,right);history.appendChild(row);});}
 async function syncPayment(orderId,button){const original=button.textContent;button.disabled=true;button.textContent='Checking...';try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(!data.session)throw new Error('Please sign in again.');const response=await fetch(SUPABASE_URL+'/functions/v1/sync-midtrans-payment',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({order_id:orderId})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not verify this payment.');alert(result.message||'Payment status checked.');await loadDashboard();}catch(error){alert(error.message||'Payment check failed.');button.disabled=false;button.textContent=original;}}
+let checkoutRateRequest=0;
+function selectedCheckoutCurrency(){return document.getElementById('checkoutMarket')?.value==='USD'?'USD':'IDR';}
+async function updatePlanCurrency(){const request=++checkoutRateRequest;const currency=selectedCheckoutCurrency();const note=document.getElementById('pricingRateNote');const plans=[['starterPrice',399],['proPrice',999],['businessPrice',1999]];if(currency==='USD'){plans.forEach(([id,cents])=>{const node=document.getElementById(id);if(node)node.innerHTML='
+async function loadDashboard(){const requestToken=++dashboardLoadToken;const isCurrent=()=>requestToken===dashboardLoadToken;const status=document.getElementById('dashboardStatus');if(!status)return;status.textContent='Loading your account usage...';try{const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const session=sessionData.session;if(!session){if(isCurrent())clearDashboard('Please sign in to view your account usage.');return;}const user=session.user;const bounds=jakartaDayBounds();const profilePromise=supabaseClient.from('profiles').select('display_name').eq('id',user.id).maybeSingle();const subscriptionPromise=supabaseClient.from('subscriptions').select('plan,current_period_end').eq('user_id',user.id).eq('status','active').gt('current_period_end',new Date().toISOString()).order('current_period_end',{ascending:false}).limit(1).maybeSingle();const [profileResult,subscriptionResult]=await Promise.all([profilePromise,subscriptionPromise]);if(profileResult.error)throw profileResult.error;if(subscriptionResult.error)throw subscriptionResult.error;const profile=profileResult.data||{};const plan=subscriptionResult.data&&Object.prototype.hasOwnProperty.call(DASHBOARD_PLAN_LIMITS,subscriptionResult.data.plan)?subscriptionResult.data.plan:'free';const limit=DASHBOARD_PLAN_LIMITS[plan];const rows=[];for(let offset=0;offset<limit;offset+=1000){const {data:page,error:usageError}=await supabaseClient.from('usage_events').select('input_tokens,output_tokens,estimated_cost_usd,created_at').eq('user_id',user.id).in('feature',['ai_chat','ai_content']).gte('created_at',bounds.start).lt('created_at',bounds.end).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+999);if(usageError)throw usageError;rows.push(...(page||[]));if(!page||page.length<1000)break;}const {data:currentSessionData,error:currentSessionError}=await supabaseClient.auth.getSession();if(currentSessionError)throw currentSessionError;if(!isCurrent()||!currentSessionData.session||currentSessionData.session.user.id!==user.id)return;const used=rows.length;const remaining=Math.max(0,limit-used);const inputTokens=rows.reduce((sum,row)=>sum+(Number(row.input_tokens)||0),0);const outputTokens=rows.reduce((sum,row)=>sum+(Number(row.output_tokens)||0),0);const estimatedCost=rows.reduce((sum,row)=>sum+(Number(row.estimated_cost_usd)||0),0);const percent=Math.min(100,Math.round((used/limit)*100));const displayName=String(profile.display_name||user.user_metadata?.user_name||user.email||'Creator').trim();setDashboardText('dashboardGreeting','Welcome, '+displayName+'. Here is your usage for '+bounds.label+'.');setDashboardText('dashboardPlan',plan.charAt(0).toUpperCase()+plan.slice(1));setDashboardText('dashboardPlanNote',plan==='free'?'Free account':'Your current subscription tier');setDashboardText('dashboardUsed',used.toLocaleString('en-US')+' / '+limit.toLocaleString('en-US'));setDashboardText('dashboardLimitNote',limit.toLocaleString('en-US')+' shared AI requests per day');setDashboardText('dashboardRemaining',remaining.toLocaleString('en-US'));setDashboardText('dashboardCost',formatDashboardCost(estimatedCost));setDashboardText('dashboardInputTokens',inputTokens.toLocaleString('en-US'));setDashboardText('dashboardOutputTokens',outputTokens.toLocaleString('en-US'));const bar=document.getElementById('dashboardProgressBar');if(bar)bar.style.width=percent+'%';const progress=document.getElementById('dashboardProgress');if(progress)progress.setAttribute('aria-valuenow',String(percent));await loadBillingDashboard(user.id);if(!isCurrent())return;const latestSession=await supabaseClient.auth.getSession();if(latestSession.error)throw latestSession.error;if(!latestSession.data.session||latestSession.data.session.user.id!==user.id)return;status.textContent=used+' completed AI request'+(used===1?'':'s')+' recorded today across chat and content tools. Usage refreshes when you open or refresh this dashboard.';}catch(error){console.error('Dashboard load failed',error);if(isCurrent())status.textContent='Could not load your usage right now. Tap Refresh to try again.';}}
+document.getElementById('refreshDashboardButton').addEventListener('click',loadDashboard);
+
+let chatConversationId=null,chatMessages=[],chatLoaded=false,chatSending=false,chatHistoryLoading=false,chatUserId=null,chatLoadToken=0,chatHistoryLoadToken=0,dashboardLoadToken=0,chatSendToken=0;
+async function getChatSession(){const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;return data.session;}
+function chatTitle(row){return (row.title&&row.title.trim())||'Untitled conversation';}
+async function loadChatHistory(){
+  const list=document.getElementById('chatHistoryList');
+  if(chatHistoryLoading)return;
+  chatHistoryLoading=true;
+  const requestToken=++chatHistoryLoadToken;
+  let requestUserId=null;
+  const isCurrent=()=>requestToken===chatHistoryLoadToken&&(!requestUserId||chatUserId===requestUserId);
+  try{
+    const session=await getChatSession();
+    if(!isCurrent())return;
+    if(!session){list.textContent='Sign in to see your saved chats.';return;}
+    requestUserId=session.user.id;
+    if(chatUserId!==requestUserId)return;
+    list.textContent='Loading conversations...';
+    const {data:rows,error}=await supabaseClient.from('conversations').select('id,title,updated_at').order('updated_at',{ascending:false}).limit(40);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!isCurrent()||!current||current.user.id!==requestUserId||chatUserId!==requestUserId)return;
+    list.replaceChildren();
+    if(!rows||!rows.length){
+      const empty=document.createElement('div');
+      empty.className='chat-history-empty';
+      empty.textContent='Your saved conversations will appear here.';
+      list.appendChild(empty);
+      return;
+    }
+    rows.forEach(row=>{
+      const item=document.createElement('button');
+      item.type='button';
+      item.className='chat-history-item'+(row.id===chatConversationId?' active':'');
+      item.textContent=chatTitle(row);
+      item.title=chatTitle(row);
+      item.dataset.conversationId=row.id;
+      item.addEventListener('click',()=>openSavedConversation(row.id));
+      list.appendChild(item);
+    });
+  }catch(error){
+    console.error('Chat history load failed',error);
+    if(isCurrent()&&(!requestUserId||chatUserId===requestUserId))list.textContent='Could not load chat history. Please try again.';
+  }finally{
+    if(requestToken===chatHistoryLoadToken)chatHistoryLoading=false;
+  }
+}
+async function openSavedConversation(id){
+  if(chatSending)return;
+  let userId=null,token=chatLoadToken;
+  try{
+    const session=await getChatSession();
+    if(!session){document.getElementById('chatStatus').textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId)return;
+    token=++chatLoadToken;
+    chatConversationId=id;
+    chatMessages=[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Loading conversation...';
+    const {data:rows,error}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!current||current.user.id!==userId||chatUserId!==userId||token!==chatLoadToken)return;
+    chatMessages=rows||[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Conversation loaded.';
+    await loadChatHistory();
+  }catch(error){
+    console.error('Saved conversation load failed',error);
+    if(userId&&chatUserId===userId&&token===chatLoadToken)document.getElementById('chatStatus').textContent='Could not open this conversation. Please try again.';
+    else if(!userId)document.getElementById('chatStatus').textContent='Could not verify your sign-in. Please refresh and try again.';
+  }
+}
+function appendInlineMarkdown(parent,text){const pattern=/(`[^`]+`|\*\*[\s\S]+?\*\*|\*[^*\n]+\*)/g;let last=0,match;while((match=pattern.exec(text))!==null){if(match.index>last)parent.appendChild(document.createTextNode(text.slice(last,match.index)));const token=match[0];let node;if(token.startsWith('`')){node=document.createElement('code');node.textContent=token.slice(1,-1);node.style.cssText='background:#0d1629;padding:2px 5px;border-radius:4px;font-size:.92em';}else if(token.startsWith('**')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}else{node=document.createElement('em');node.textContent=token.slice(1,-1);}parent.appendChild(node);last=pattern.lastIndex;}if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)));}
+function renderAssistantMarkdown(container,markdown){
+  const lines=String(markdown||'').replace(/\r/g,'').split('\n');
+  let paragraph=null,list=null,numberedCount=0;
+  for(const line of lines){
+    const trimmed=line.trim();
+    if(!trimmed){paragraph=null;continue;}
+    const bullet=trimmed.match(/^[-*]\s+(.+)$/);
+    const numbered=trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if(numbered){
+      paragraph=null;list=null;numberedCount++;
+      const item=document.createElement('p');
+      item.style.cssText='margin:7px 0 12px;padding-left:2px';
+      const marker=document.createElement('strong');
+      marker.textContent=numberedCount+'. ';
+      item.appendChild(marker);
+      appendInlineMarkdown(item,numbered[1]);
+      container.appendChild(item);
+      continue;
+    }
+    if(bullet){
+      paragraph=null;
+      if(!list||list.tagName.toLowerCase()!=='ul'){
+        list=document.createElement('ul');
+        list.style.cssText='padding-left:22px;margin:7px 0 12px';
+        container.appendChild(list);
+      }
+      const li=document.createElement('li');
+      li.style.margin='5px 0';
+      appendInlineMarkdown(li,bullet[1]);
+      list.appendChild(li);
+      continue;
+    }
+    list=null;
+    const heading=trimmed.match(/^#{1,3}\s+(.+)$/);
+    if(heading){
+      paragraph=null;
+      const h=document.createElement('h3');
+      h.style.cssText='font-size:1.05em;margin:12px 0 6px';
+      appendInlineMarkdown(h,heading[1]);
+      container.appendChild(h);
+      continue;
+    }
+    if(!paragraph){
+      paragraph=document.createElement('p');
+      paragraph.style.cssText='margin:7px 0 12px';
+      container.appendChild(paragraph);
+    }else{
+      paragraph.appendChild(document.createElement('br'));
+    }
+    appendInlineMarkdown(paragraph,trimmed);
+  }
+}
+function renderChatMessages(){const box=document.getElementById('chatMessages');box.replaceChildren();if(!chatMessages.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='Hi! I’m ContentPilot AI. What are we creating or solving today?';box.appendChild(empty);}else{chatMessages.forEach(item=>{const bubble=document.createElement('div');bubble.className='chat-message '+(item.role==='user'?'user':'assistant');const role=document.createElement('span');role.className='chat-role';role.textContent=item.role==='user'?'You':'ContentPilot AI';const body=document.createElement('div');if(item.role==='assistant')renderAssistantMarkdown(body,item.content);else body.textContent=item.content;bubble.append(role,body);box.appendChild(bubble);});}box.scrollTop=box.scrollHeight;document.querySelectorAll('.chat-history-item').forEach(button=>button.classList.toggle('active',button.dataset.conversationId===chatConversationId));}
+async function loadLatestChat(force=false){if(chatLoaded&&!force)return;const token=++chatLoadToken;try{const session=await getChatSession();if(token!==chatLoadToken)return;if(!session){chatLoaded=false;document.getElementById('chatMessages').textContent='Please sign in to use ContentPilot AI Chat.';await loadChatHistory();return;}const userId=session.user.id;chatUserId=userId;document.getElementById('chatStatus').textContent='Loading your latest conversation...';const {data:latest,error}=await supabaseClient.from('conversations').select('id').order('updated_at',{ascending:false}).limit(1).maybeSingle();if(error)throw error;let messages=[];const conversationId=latest?.id||null;if(conversationId){const {data:rows,error:messageError}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);if(messageError)throw messageError;messages=rows||[];}const current=await getChatSession();if(token!==chatLoadToken||!current||current.user.id!==userId||chatUserId!==userId)return;chatConversationId=conversationId;chatMessages=messages;chatLoaded=true;renderChatMessages();document.getElementById('chatStatus').textContent='Your saved conversation is ready.';await loadChatHistory();}catch(error){console.error('Latest chat load failed',error);if(token===chatLoadToken){chatLoaded=false;document.getElementById('chatStatus').textContent='Could not load chat history. You can still start a new chat.';await loadChatHistory();}}}
+async function sendChatMessage(){
+  if(chatSending)return;
+  const input=document.getElementById('chatInput'),status=document.getElementById('chatStatus'),send=document.getElementById('sendChatButton'),message=input.value.trim();
+  if(!message){status.textContent='Write a message first.';return;}
+  const requestToken=++chatSendToken;
+  chatSending=true;send.disabled=true;input.disabled=true;send.textContent='Checking...';
+  let userId=null;
+  try{
+    const session=await getChatSession();
+    if(requestToken!==chatSendToken)return;
+    if(!session){status.textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId){status.textContent='Your account is still loading. Please try again.';return;}
+    input.value='';send.textContent='Thinking...';
+    chatMessages.push({role:'user',content:message});renderChatMessages();status.textContent='Your AI assistant is thinking...';
+    const response=await fetchWithTimeout(SUPABASE_URL+'/functions/v1/ai-chat',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({message,conversation_id:chatConversationId})});
+    const result=await response.json().catch(()=>({}));
+    const current=await getChatSession();
+    if(requestToken!==chatSendToken||!current||current.user.id!==userId||chatUserId!==userId)return;
+    if(!response.ok){chatMessages.pop();chatMessages.push({role:'assistant',content:result.error||'The AI request failed. Please try again.'});status.textContent='Request failed. Check the message below.';}
+    else{chatConversationId=result.conversation_id;chatMessages.push({role:'assistant',content:result.reply||'The AI returned an empty response.'});status.textContent=typeof result.remaining_today==='number'?result.remaining_today+' AI requests remaining today on your shared plan allowance.':'Reply received.';}
+  }catch(error){
+    console.error('Chat request failed',error);
+    const current=await getChatSession().catch(()=>null);
+    if(requestToken===chatSendToken&&userId&&current&&current.user.id===userId&&chatUserId===userId){chatMessages.pop();chatMessages.push({role:'assistant',content:error.name==='AbortError'?'The request timed out. Please try again.':'Could not connect. Please check your connection and try again.'});status.textContent=error.name==='AbortError'?'Request timed out.':'Connection error.';}
+    else if(requestToken===chatSendToken&&!userId){status.textContent='Could not verify your sign-in. Please refresh and try again.';}
+  }finally{
+    if(requestToken===chatSendToken){
+      chatSending=false;send.disabled=false;input.disabled=false;send.textContent='Send ↑';
+      const current=await getChatSession().catch(()=>null);
+      if(userId&&current&&current.user.id===userId&&chatUserId===userId){renderChatMessages();await loadChatHistory();input.focus();}
+    }
+  }
+}
+document.getElementById('newChatButton').addEventListener('click',()=>{if(chatSending)return;chatLoadToken++;chatLoaded=true;chatConversationId=null;chatMessages=[];document.getElementById('chatStatus').textContent='New conversation started.';renderChatMessages();loadChatHistory();});
+document.getElementById('sendChatButton').addEventListener('click',sendChatMessage);
+document.getElementById('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMessage();}});
+</script>
+</body>
+</html>+(Number(payment.base_amount_minor)/100).toFixed(2):payment.currency==='IDR'?'Rp'+Number(payment.amount_idr).toLocaleString('id-ID'):(payment.currency||'').toUpperCase()+' '+Number(payment.amount_idr).toLocaleString('en-US');title.textContent=payment.plan.charAt(0).toUpperCase()+payment.plan.slice(1)+' · '+displayAmount;const date=document.createElement('span');date.textContent=new Date(payment.created_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});left.append(title,date);const right=document.createElement('div');right.style.cssText='display:flex;flex-direction:column;align-items:flex-end;gap:7px';const status=document.createElement('strong');status.textContent=({partially_refunded:'PARTIAL REFUND',chargeback:'CHARGEBACK',cancelled:'CANCELLED',expired:'EXPIRED',refunded:'REFUNDED',paid:'PAID',pending:'PENDING',failed:'FAILED'})[payment.status]||payment.status.toUpperCase();status.style.color=payment.status==='paid'?'#36d6a0':payment.status==='pending'?'#f5c76b':'#9ca9c2';right.appendChild(status);if(['pending','paid','partially_refunded','failed'].includes(payment.status)){const sync=document.createElement('button');sync.type='button';sync.className='secondary';sync.textContent=payment.status==='pending'?'Check payment':'Refresh status';sync.style.cssText='font-size:12px;padding:7px 10px';sync.addEventListener('click',()=>syncPayment(payment.order_id,sync));right.appendChild(sync);}row.append(left,right);history.appendChild(row);});}
+async function syncPayment(orderId,button){const original=button.textContent;button.disabled=true;button.textContent='Checking...';try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(!data.session)throw new Error('Please sign in again.');const response=await fetch(SUPABASE_URL+'/functions/v1/sync-midtrans-payment',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({order_id:orderId})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not verify this payment.');alert(result.message||'Payment status checked.');await loadDashboard();}catch(error){alert(error.message||'Payment check failed.');button.disabled=false;button.textContent=original;}}
 async function startCheckout(plan){const buttons=Array.from(document.querySelectorAll('#plans button'));buttons.forEach(button=>button.disabled=true);try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;const session=data.session;if(!session){alert('Please sign in before upgrading.');return;}const response=await fetch(SUPABASE_URL+'/functions/v1/create-midtrans-checkout',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({plan})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not start checkout. Please try again.');if(!result.checkout_url)throw new Error('Midtrans did not return a checkout link.');window.location.assign(result.checkout_url);}catch(error){console.error('Checkout error',error);alert(error.message||'Checkout failed. Please try again.');}finally{buttons.forEach(button=>button.disabled=false);}}
+async function loadDashboard(){const requestToken=++dashboardLoadToken;const isCurrent=()=>requestToken===dashboardLoadToken;const status=document.getElementById('dashboardStatus');if(!status)return;status.textContent='Loading your account usage...';try{const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const session=sessionData.session;if(!session){if(isCurrent())clearDashboard('Please sign in to view your account usage.');return;}const user=session.user;const bounds=jakartaDayBounds();const profilePromise=supabaseClient.from('profiles').select('display_name').eq('id',user.id).maybeSingle();const subscriptionPromise=supabaseClient.from('subscriptions').select('plan,current_period_end').eq('user_id',user.id).eq('status','active').gt('current_period_end',new Date().toISOString()).order('current_period_end',{ascending:false}).limit(1).maybeSingle();const [profileResult,subscriptionResult]=await Promise.all([profilePromise,subscriptionPromise]);if(profileResult.error)throw profileResult.error;if(subscriptionResult.error)throw subscriptionResult.error;const profile=profileResult.data||{};const plan=subscriptionResult.data&&Object.prototype.hasOwnProperty.call(DASHBOARD_PLAN_LIMITS,subscriptionResult.data.plan)?subscriptionResult.data.plan:'free';const limit=DASHBOARD_PLAN_LIMITS[plan];const rows=[];for(let offset=0;offset<limit;offset+=1000){const {data:page,error:usageError}=await supabaseClient.from('usage_events').select('input_tokens,output_tokens,estimated_cost_usd,created_at').eq('user_id',user.id).in('feature',['ai_chat','ai_content']).gte('created_at',bounds.start).lt('created_at',bounds.end).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+999);if(usageError)throw usageError;rows.push(...(page||[]));if(!page||page.length<1000)break;}const {data:currentSessionData,error:currentSessionError}=await supabaseClient.auth.getSession();if(currentSessionError)throw currentSessionError;if(!isCurrent()||!currentSessionData.session||currentSessionData.session.user.id!==user.id)return;const used=rows.length;const remaining=Math.max(0,limit-used);const inputTokens=rows.reduce((sum,row)=>sum+(Number(row.input_tokens)||0),0);const outputTokens=rows.reduce((sum,row)=>sum+(Number(row.output_tokens)||0),0);const estimatedCost=rows.reduce((sum,row)=>sum+(Number(row.estimated_cost_usd)||0),0);const percent=Math.min(100,Math.round((used/limit)*100));const displayName=String(profile.display_name||user.user_metadata?.user_name||user.email||'Creator').trim();setDashboardText('dashboardGreeting','Welcome, '+displayName+'. Here is your usage for '+bounds.label+'.');setDashboardText('dashboardPlan',plan.charAt(0).toUpperCase()+plan.slice(1));setDashboardText('dashboardPlanNote',plan==='free'?'Free account':'Your current subscription tier');setDashboardText('dashboardUsed',used.toLocaleString('en-US')+' / '+limit.toLocaleString('en-US'));setDashboardText('dashboardLimitNote',limit.toLocaleString('en-US')+' shared AI requests per day');setDashboardText('dashboardRemaining',remaining.toLocaleString('en-US'));setDashboardText('dashboardCost',formatDashboardCost(estimatedCost));setDashboardText('dashboardInputTokens',inputTokens.toLocaleString('en-US'));setDashboardText('dashboardOutputTokens',outputTokens.toLocaleString('en-US'));const bar=document.getElementById('dashboardProgressBar');if(bar)bar.style.width=percent+'%';const progress=document.getElementById('dashboardProgress');if(progress)progress.setAttribute('aria-valuenow',String(percent));await loadBillingDashboard(user.id);if(!isCurrent())return;const latestSession=await supabaseClient.auth.getSession();if(latestSession.error)throw latestSession.error;if(!latestSession.data.session||latestSession.data.session.user.id!==user.id)return;status.textContent=used+' completed AI request'+(used===1?'':'s')+' recorded today across chat and content tools. Usage refreshes when you open or refresh this dashboard.';}catch(error){console.error('Dashboard load failed',error);if(isCurrent())status.textContent='Could not load your usage right now. Tap Refresh to try again.';}}
+document.getElementById('refreshDashboardButton').addEventListener('click',loadDashboard);
+
+let chatConversationId=null,chatMessages=[],chatLoaded=false,chatSending=false,chatHistoryLoading=false,chatUserId=null,chatLoadToken=0,chatHistoryLoadToken=0,dashboardLoadToken=0,chatSendToken=0;
+async function getChatSession(){const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;return data.session;}
+function chatTitle(row){return (row.title&&row.title.trim())||'Untitled conversation';}
+async function loadChatHistory(){
+  const list=document.getElementById('chatHistoryList');
+  if(chatHistoryLoading)return;
+  chatHistoryLoading=true;
+  const requestToken=++chatHistoryLoadToken;
+  let requestUserId=null;
+  const isCurrent=()=>requestToken===chatHistoryLoadToken&&(!requestUserId||chatUserId===requestUserId);
+  try{
+    const session=await getChatSession();
+    if(!isCurrent())return;
+    if(!session){list.textContent='Sign in to see your saved chats.';return;}
+    requestUserId=session.user.id;
+    if(chatUserId!==requestUserId)return;
+    list.textContent='Loading conversations...';
+    const {data:rows,error}=await supabaseClient.from('conversations').select('id,title,updated_at').order('updated_at',{ascending:false}).limit(40);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!isCurrent()||!current||current.user.id!==requestUserId||chatUserId!==requestUserId)return;
+    list.replaceChildren();
+    if(!rows||!rows.length){
+      const empty=document.createElement('div');
+      empty.className='chat-history-empty';
+      empty.textContent='Your saved conversations will appear here.';
+      list.appendChild(empty);
+      return;
+    }
+    rows.forEach(row=>{
+      const item=document.createElement('button');
+      item.type='button';
+      item.className='chat-history-item'+(row.id===chatConversationId?' active':'');
+      item.textContent=chatTitle(row);
+      item.title=chatTitle(row);
+      item.dataset.conversationId=row.id;
+      item.addEventListener('click',()=>openSavedConversation(row.id));
+      list.appendChild(item);
+    });
+  }catch(error){
+    console.error('Chat history load failed',error);
+    if(isCurrent()&&(!requestUserId||chatUserId===requestUserId))list.textContent='Could not load chat history. Please try again.';
+  }finally{
+    if(requestToken===chatHistoryLoadToken)chatHistoryLoading=false;
+  }
+}
+async function openSavedConversation(id){
+  if(chatSending)return;
+  let userId=null,token=chatLoadToken;
+  try{
+    const session=await getChatSession();
+    if(!session){document.getElementById('chatStatus').textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId)return;
+    token=++chatLoadToken;
+    chatConversationId=id;
+    chatMessages=[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Loading conversation...';
+    const {data:rows,error}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!current||current.user.id!==userId||chatUserId!==userId||token!==chatLoadToken)return;
+    chatMessages=rows||[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Conversation loaded.';
+    await loadChatHistory();
+  }catch(error){
+    console.error('Saved conversation load failed',error);
+    if(userId&&chatUserId===userId&&token===chatLoadToken)document.getElementById('chatStatus').textContent='Could not open this conversation. Please try again.';
+    else if(!userId)document.getElementById('chatStatus').textContent='Could not verify your sign-in. Please refresh and try again.';
+  }
+}
+function appendInlineMarkdown(parent,text){const pattern=/(`[^`]+`|\*\*[\s\S]+?\*\*|\*[^*\n]+\*)/g;let last=0,match;while((match=pattern.exec(text))!==null){if(match.index>last)parent.appendChild(document.createTextNode(text.slice(last,match.index)));const token=match[0];let node;if(token.startsWith('`')){node=document.createElement('code');node.textContent=token.slice(1,-1);node.style.cssText='background:#0d1629;padding:2px 5px;border-radius:4px;font-size:.92em';}else if(token.startsWith('**')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}else{node=document.createElement('em');node.textContent=token.slice(1,-1);}parent.appendChild(node);last=pattern.lastIndex;}if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)));}
+function renderAssistantMarkdown(container,markdown){
+  const lines=String(markdown||'').replace(/\r/g,'').split('\n');
+  let paragraph=null,list=null,numberedCount=0;
+  for(const line of lines){
+    const trimmed=line.trim();
+    if(!trimmed){paragraph=null;continue;}
+    const bullet=trimmed.match(/^[-*]\s+(.+)$/);
+    const numbered=trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if(numbered){
+      paragraph=null;list=null;numberedCount++;
+      const item=document.createElement('p');
+      item.style.cssText='margin:7px 0 12px;padding-left:2px';
+      const marker=document.createElement('strong');
+      marker.textContent=numberedCount+'. ';
+      item.appendChild(marker);
+      appendInlineMarkdown(item,numbered[1]);
+      container.appendChild(item);
+      continue;
+    }
+    if(bullet){
+      paragraph=null;
+      if(!list||list.tagName.toLowerCase()!=='ul'){
+        list=document.createElement('ul');
+        list.style.cssText='padding-left:22px;margin:7px 0 12px';
+        container.appendChild(list);
+      }
+      const li=document.createElement('li');
+      li.style.margin='5px 0';
+      appendInlineMarkdown(li,bullet[1]);
+      list.appendChild(li);
+      continue;
+    }
+    list=null;
+    const heading=trimmed.match(/^#{1,3}\s+(.+)$/);
+    if(heading){
+      paragraph=null;
+      const h=document.createElement('h3');
+      h.style.cssText='font-size:1.05em;margin:12px 0 6px';
+      appendInlineMarkdown(h,heading[1]);
+      container.appendChild(h);
+      continue;
+    }
+    if(!paragraph){
+      paragraph=document.createElement('p');
+      paragraph.style.cssText='margin:7px 0 12px';
+      container.appendChild(paragraph);
+    }else{
+      paragraph.appendChild(document.createElement('br'));
+    }
+    appendInlineMarkdown(paragraph,trimmed);
+  }
+}
+function renderChatMessages(){const box=document.getElementById('chatMessages');box.replaceChildren();if(!chatMessages.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='Hi! I’m ContentPilot AI. What are we creating or solving today?';box.appendChild(empty);}else{chatMessages.forEach(item=>{const bubble=document.createElement('div');bubble.className='chat-message '+(item.role==='user'?'user':'assistant');const role=document.createElement('span');role.className='chat-role';role.textContent=item.role==='user'?'You':'ContentPilot AI';const body=document.createElement('div');if(item.role==='assistant')renderAssistantMarkdown(body,item.content);else body.textContent=item.content;bubble.append(role,body);box.appendChild(bubble);});}box.scrollTop=box.scrollHeight;document.querySelectorAll('.chat-history-item').forEach(button=>button.classList.toggle('active',button.dataset.conversationId===chatConversationId));}
+async function loadLatestChat(force=false){if(chatLoaded&&!force)return;const token=++chatLoadToken;try{const session=await getChatSession();if(token!==chatLoadToken)return;if(!session){chatLoaded=false;document.getElementById('chatMessages').textContent='Please sign in to use ContentPilot AI Chat.';await loadChatHistory();return;}const userId=session.user.id;chatUserId=userId;document.getElementById('chatStatus').textContent='Loading your latest conversation...';const {data:latest,error}=await supabaseClient.from('conversations').select('id').order('updated_at',{ascending:false}).limit(1).maybeSingle();if(error)throw error;let messages=[];const conversationId=latest?.id||null;if(conversationId){const {data:rows,error:messageError}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);if(messageError)throw messageError;messages=rows||[];}const current=await getChatSession();if(token!==chatLoadToken||!current||current.user.id!==userId||chatUserId!==userId)return;chatConversationId=conversationId;chatMessages=messages;chatLoaded=true;renderChatMessages();document.getElementById('chatStatus').textContent='Your saved conversation is ready.';await loadChatHistory();}catch(error){console.error('Latest chat load failed',error);if(token===chatLoadToken){chatLoaded=false;document.getElementById('chatStatus').textContent='Could not load chat history. You can still start a new chat.';await loadChatHistory();}}}
+async function sendChatMessage(){
+  if(chatSending)return;
+  const input=document.getElementById('chatInput'),status=document.getElementById('chatStatus'),send=document.getElementById('sendChatButton'),message=input.value.trim();
+  if(!message){status.textContent='Write a message first.';return;}
+  const requestToken=++chatSendToken;
+  chatSending=true;send.disabled=true;input.disabled=true;send.textContent='Checking...';
+  let userId=null;
+  try{
+    const session=await getChatSession();
+    if(requestToken!==chatSendToken)return;
+    if(!session){status.textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId){status.textContent='Your account is still loading. Please try again.';return;}
+    input.value='';send.textContent='Thinking...';
+    chatMessages.push({role:'user',content:message});renderChatMessages();status.textContent='Your AI assistant is thinking...';
+    const response=await fetchWithTimeout(SUPABASE_URL+'/functions/v1/ai-chat',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({message,conversation_id:chatConversationId})});
+    const result=await response.json().catch(()=>({}));
+    const current=await getChatSession();
+    if(requestToken!==chatSendToken||!current||current.user.id!==userId||chatUserId!==userId)return;
+    if(!response.ok){chatMessages.pop();chatMessages.push({role:'assistant',content:result.error||'The AI request failed. Please try again.'});status.textContent='Request failed. Check the message below.';}
+    else{chatConversationId=result.conversation_id;chatMessages.push({role:'assistant',content:result.reply||'The AI returned an empty response.'});status.textContent=typeof result.remaining_today==='number'?result.remaining_today+' AI requests remaining today on your shared plan allowance.':'Reply received.';}
+  }catch(error){
+    console.error('Chat request failed',error);
+    const current=await getChatSession().catch(()=>null);
+    if(requestToken===chatSendToken&&userId&&current&&current.user.id===userId&&chatUserId===userId){chatMessages.pop();chatMessages.push({role:'assistant',content:error.name==='AbortError'?'The request timed out. Please try again.':'Could not connect. Please check your connection and try again.'});status.textContent=error.name==='AbortError'?'Request timed out.':'Connection error.';}
+    else if(requestToken===chatSendToken&&!userId){status.textContent='Could not verify your sign-in. Please refresh and try again.';}
+  }finally{
+    if(requestToken===chatSendToken){
+      chatSending=false;send.disabled=false;input.disabled=false;send.textContent='Send ↑';
+      const current=await getChatSession().catch(()=>null);
+      if(userId&&current&&current.user.id===userId&&chatUserId===userId){renderChatMessages();await loadChatHistory();input.focus();}
+    }
+  }
+}
+document.getElementById('newChatButton').addEventListener('click',()=>{if(chatSending)return;chatLoadToken++;chatLoaded=true;chatConversationId=null;chatMessages=[];document.getElementById('chatStatus').textContent='New conversation started.';renderChatMessages();loadChatHistory();});
+document.getElementById('sendChatButton').addEventListener('click',sendChatMessage);
+document.getElementById('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMessage();}});
+</script>
+</body>
+</html>+(Number(payment.base_amount_minor)/100).toFixed(2):payment.currency==='IDR'?'Rp'+Number(payment.amount_idr).toLocaleString('id-ID'):(payment.currency||'').toUpperCase()+' '+Number(payment.amount_idr).toLocaleString('en-US');title.textContent=payment.plan.charAt(0).toUpperCase()+payment.plan.slice(1)+' · '+displayAmount;const date=document.createElement('span');date.textContent=new Date(payment.created_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});left.append(title,date);const right=document.createElement('div');right.style.cssText='display:flex;flex-direction:column;align-items:flex-end;gap:7px';const status=document.createElement('strong');status.textContent=({partially_refunded:'PARTIAL REFUND',chargeback:'CHARGEBACK',cancelled:'CANCELLED',expired:'EXPIRED',refunded:'REFUNDED',paid:'PAID',pending:'PENDING',failed:'FAILED'})[payment.status]||payment.status.toUpperCase();status.style.color=payment.status==='paid'?'#36d6a0':payment.status==='pending'?'#f5c76b':'#9ca9c2';right.appendChild(status);if(['pending','paid','partially_refunded','failed'].includes(payment.status)){const sync=document.createElement('button');sync.type='button';sync.className='secondary';sync.textContent=payment.status==='pending'?'Check payment':'Refresh status';sync.style.cssText='font-size:12px;padding:7px 10px';sync.addEventListener('click',()=>syncPayment(payment.order_id,sync));right.appendChild(sync);}row.append(left,right);history.appendChild(row);});}
+async function syncPayment(orderId,button){const original=button.textContent;button.disabled=true;button.textContent='Checking...';try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(!data.session)throw new Error('Please sign in again.');const response=await fetch(SUPABASE_URL+'/functions/v1/sync-midtrans-payment',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({order_id:orderId})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not verify this payment.');alert(result.message||'Payment status checked.');await loadDashboard();}catch(error){alert(error.message||'Payment check failed.');button.disabled=false;button.textContent=original;}}
+async function startCheckout(plan){const buttons=Array.from(document.querySelectorAll('#plans button'));buttons.forEach(button=>button.disabled=true);try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;const session=data.session;if(!session){alert('Please sign in before upgrading.');return;}const response=await fetch(SUPABASE_URL+'/functions/v1/create-midtrans-checkout',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({plan})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not start checkout. Please try again.');if(!result.checkout_url)throw new Error('Midtrans did not return a checkout link.');window.location.assign(result.checkout_url);}catch(error){console.error('Checkout error',error);alert(error.message||'Checkout failed. Please try again.');}finally{buttons.forEach(button=>button.disabled=false);}}
+async function loadDashboard(){const requestToken=++dashboardLoadToken;const isCurrent=()=>requestToken===dashboardLoadToken;const status=document.getElementById('dashboardStatus');if(!status)return;status.textContent='Loading your account usage...';try{const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const session=sessionData.session;if(!session){if(isCurrent())clearDashboard('Please sign in to view your account usage.');return;}const user=session.user;const bounds=jakartaDayBounds();const profilePromise=supabaseClient.from('profiles').select('display_name').eq('id',user.id).maybeSingle();const subscriptionPromise=supabaseClient.from('subscriptions').select('plan,current_period_end').eq('user_id',user.id).eq('status','active').gt('current_period_end',new Date().toISOString()).order('current_period_end',{ascending:false}).limit(1).maybeSingle();const [profileResult,subscriptionResult]=await Promise.all([profilePromise,subscriptionPromise]);if(profileResult.error)throw profileResult.error;if(subscriptionResult.error)throw subscriptionResult.error;const profile=profileResult.data||{};const plan=subscriptionResult.data&&Object.prototype.hasOwnProperty.call(DASHBOARD_PLAN_LIMITS,subscriptionResult.data.plan)?subscriptionResult.data.plan:'free';const limit=DASHBOARD_PLAN_LIMITS[plan];const rows=[];for(let offset=0;offset<limit;offset+=1000){const {data:page,error:usageError}=await supabaseClient.from('usage_events').select('input_tokens,output_tokens,estimated_cost_usd,created_at').eq('user_id',user.id).in('feature',['ai_chat','ai_content']).gte('created_at',bounds.start).lt('created_at',bounds.end).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+999);if(usageError)throw usageError;rows.push(...(page||[]));if(!page||page.length<1000)break;}const {data:currentSessionData,error:currentSessionError}=await supabaseClient.auth.getSession();if(currentSessionError)throw currentSessionError;if(!isCurrent()||!currentSessionData.session||currentSessionData.session.user.id!==user.id)return;const used=rows.length;const remaining=Math.max(0,limit-used);const inputTokens=rows.reduce((sum,row)=>sum+(Number(row.input_tokens)||0),0);const outputTokens=rows.reduce((sum,row)=>sum+(Number(row.output_tokens)||0),0);const estimatedCost=rows.reduce((sum,row)=>sum+(Number(row.estimated_cost_usd)||0),0);const percent=Math.min(100,Math.round((used/limit)*100));const displayName=String(profile.display_name||user.user_metadata?.user_name||user.email||'Creator').trim();setDashboardText('dashboardGreeting','Welcome, '+displayName+'. Here is your usage for '+bounds.label+'.');setDashboardText('dashboardPlan',plan.charAt(0).toUpperCase()+plan.slice(1));setDashboardText('dashboardPlanNote',plan==='free'?'Free account':'Your current subscription tier');setDashboardText('dashboardUsed',used.toLocaleString('en-US')+' / '+limit.toLocaleString('en-US'));setDashboardText('dashboardLimitNote',limit.toLocaleString('en-US')+' shared AI requests per day');setDashboardText('dashboardRemaining',remaining.toLocaleString('en-US'));setDashboardText('dashboardCost',formatDashboardCost(estimatedCost));setDashboardText('dashboardInputTokens',inputTokens.toLocaleString('en-US'));setDashboardText('dashboardOutputTokens',outputTokens.toLocaleString('en-US'));const bar=document.getElementById('dashboardProgressBar');if(bar)bar.style.width=percent+'%';const progress=document.getElementById('dashboardProgress');if(progress)progress.setAttribute('aria-valuenow',String(percent));await loadBillingDashboard(user.id);if(!isCurrent())return;const latestSession=await supabaseClient.auth.getSession();if(latestSession.error)throw latestSession.error;if(!latestSession.data.session||latestSession.data.session.user.id!==user.id)return;status.textContent=used+' completed AI request'+(used===1?'':'s')+' recorded today across chat and content tools. Usage refreshes when you open or refresh this dashboard.';}catch(error){console.error('Dashboard load failed',error);if(isCurrent())status.textContent='Could not load your usage right now. Tap Refresh to try again.';}}
+document.getElementById('refreshDashboardButton').addEventListener('click',loadDashboard);
+
+let chatConversationId=null,chatMessages=[],chatLoaded=false,chatSending=false,chatHistoryLoading=false,chatUserId=null,chatLoadToken=0,chatHistoryLoadToken=0,dashboardLoadToken=0,chatSendToken=0;
+async function getChatSession(){const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;return data.session;}
+function chatTitle(row){return (row.title&&row.title.trim())||'Untitled conversation';}
+async function loadChatHistory(){
+  const list=document.getElementById('chatHistoryList');
+  if(chatHistoryLoading)return;
+  chatHistoryLoading=true;
+  const requestToken=++chatHistoryLoadToken;
+  let requestUserId=null;
+  const isCurrent=()=>requestToken===chatHistoryLoadToken&&(!requestUserId||chatUserId===requestUserId);
+  try{
+    const session=await getChatSession();
+    if(!isCurrent())return;
+    if(!session){list.textContent='Sign in to see your saved chats.';return;}
+    requestUserId=session.user.id;
+    if(chatUserId!==requestUserId)return;
+    list.textContent='Loading conversations...';
+    const {data:rows,error}=await supabaseClient.from('conversations').select('id,title,updated_at').order('updated_at',{ascending:false}).limit(40);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!isCurrent()||!current||current.user.id!==requestUserId||chatUserId!==requestUserId)return;
+    list.replaceChildren();
+    if(!rows||!rows.length){
+      const empty=document.createElement('div');
+      empty.className='chat-history-empty';
+      empty.textContent='Your saved conversations will appear here.';
+      list.appendChild(empty);
+      return;
+    }
+    rows.forEach(row=>{
+      const item=document.createElement('button');
+      item.type='button';
+      item.className='chat-history-item'+(row.id===chatConversationId?' active':'');
+      item.textContent=chatTitle(row);
+      item.title=chatTitle(row);
+      item.dataset.conversationId=row.id;
+      item.addEventListener('click',()=>openSavedConversation(row.id));
+      list.appendChild(item);
+    });
+  }catch(error){
+    console.error('Chat history load failed',error);
+    if(isCurrent()&&(!requestUserId||chatUserId===requestUserId))list.textContent='Could not load chat history. Please try again.';
+  }finally{
+    if(requestToken===chatHistoryLoadToken)chatHistoryLoading=false;
+  }
+}
+async function openSavedConversation(id){
+  if(chatSending)return;
+  let userId=null,token=chatLoadToken;
+  try{
+    const session=await getChatSession();
+    if(!session){document.getElementById('chatStatus').textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId)return;
+    token=++chatLoadToken;
+    chatConversationId=id;
+    chatMessages=[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Loading conversation...';
+    const {data:rows,error}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!current||current.user.id!==userId||chatUserId!==userId||token!==chatLoadToken)return;
+    chatMessages=rows||[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Conversation loaded.';
+    await loadChatHistory();
+  }catch(error){
+    console.error('Saved conversation load failed',error);
+    if(userId&&chatUserId===userId&&token===chatLoadToken)document.getElementById('chatStatus').textContent='Could not open this conversation. Please try again.';
+    else if(!userId)document.getElementById('chatStatus').textContent='Could not verify your sign-in. Please refresh and try again.';
+  }
+}
+function appendInlineMarkdown(parent,text){const pattern=/(`[^`]+`|\*\*[\s\S]+?\*\*|\*[^*\n]+\*)/g;let last=0,match;while((match=pattern.exec(text))!==null){if(match.index>last)parent.appendChild(document.createTextNode(text.slice(last,match.index)));const token=match[0];let node;if(token.startsWith('`')){node=document.createElement('code');node.textContent=token.slice(1,-1);node.style.cssText='background:#0d1629;padding:2px 5px;border-radius:4px;font-size:.92em';}else if(token.startsWith('**')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}else{node=document.createElement('em');node.textContent=token.slice(1,-1);}parent.appendChild(node);last=pattern.lastIndex;}if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)));}
+function renderAssistantMarkdown(container,markdown){
+  const lines=String(markdown||'').replace(/\r/g,'').split('\n');
+  let paragraph=null,list=null,numberedCount=0;
+  for(const line of lines){
+    const trimmed=line.trim();
+    if(!trimmed){paragraph=null;continue;}
+    const bullet=trimmed.match(/^[-*]\s+(.+)$/);
+    const numbered=trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if(numbered){
+      paragraph=null;list=null;numberedCount++;
+      const item=document.createElement('p');
+      item.style.cssText='margin:7px 0 12px;padding-left:2px';
+      const marker=document.createElement('strong');
+      marker.textContent=numberedCount+'. ';
+      item.appendChild(marker);
+      appendInlineMarkdown(item,numbered[1]);
+      container.appendChild(item);
+      continue;
+    }
+    if(bullet){
+      paragraph=null;
+      if(!list||list.tagName.toLowerCase()!=='ul'){
+        list=document.createElement('ul');
+        list.style.cssText='padding-left:22px;margin:7px 0 12px';
+        container.appendChild(list);
+      }
+      const li=document.createElement('li');
+      li.style.margin='5px 0';
+      appendInlineMarkdown(li,bullet[1]);
+      list.appendChild(li);
+      continue;
+    }
+    list=null;
+    const heading=trimmed.match(/^#{1,3}\s+(.+)$/);
+    if(heading){
+      paragraph=null;
+      const h=document.createElement('h3');
+      h.style.cssText='font-size:1.05em;margin:12px 0 6px';
+      appendInlineMarkdown(h,heading[1]);
+      container.appendChild(h);
+      continue;
+    }
+    if(!paragraph){
+      paragraph=document.createElement('p');
+      paragraph.style.cssText='margin:7px 0 12px';
+      container.appendChild(paragraph);
+    }else{
+      paragraph.appendChild(document.createElement('br'));
+    }
+    appendInlineMarkdown(paragraph,trimmed);
+  }
+}
+function renderChatMessages(){const box=document.getElementById('chatMessages');box.replaceChildren();if(!chatMessages.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='Hi! I’m ContentPilot AI. What are we creating or solving today?';box.appendChild(empty);}else{chatMessages.forEach(item=>{const bubble=document.createElement('div');bubble.className='chat-message '+(item.role==='user'?'user':'assistant');const role=document.createElement('span');role.className='chat-role';role.textContent=item.role==='user'?'You':'ContentPilot AI';const body=document.createElement('div');if(item.role==='assistant')renderAssistantMarkdown(body,item.content);else body.textContent=item.content;bubble.append(role,body);box.appendChild(bubble);});}box.scrollTop=box.scrollHeight;document.querySelectorAll('.chat-history-item').forEach(button=>button.classList.toggle('active',button.dataset.conversationId===chatConversationId));}
+async function loadLatestChat(force=false){if(chatLoaded&&!force)return;const token=++chatLoadToken;try{const session=await getChatSession();if(token!==chatLoadToken)return;if(!session){chatLoaded=false;document.getElementById('chatMessages').textContent='Please sign in to use ContentPilot AI Chat.';await loadChatHistory();return;}const userId=session.user.id;chatUserId=userId;document.getElementById('chatStatus').textContent='Loading your latest conversation...';const {data:latest,error}=await supabaseClient.from('conversations').select('id').order('updated_at',{ascending:false}).limit(1).maybeSingle();if(error)throw error;let messages=[];const conversationId=latest?.id||null;if(conversationId){const {data:rows,error:messageError}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);if(messageError)throw messageError;messages=rows||[];}const current=await getChatSession();if(token!==chatLoadToken||!current||current.user.id!==userId||chatUserId!==userId)return;chatConversationId=conversationId;chatMessages=messages;chatLoaded=true;renderChatMessages();document.getElementById('chatStatus').textContent='Your saved conversation is ready.';await loadChatHistory();}catch(error){console.error('Latest chat load failed',error);if(token===chatLoadToken){chatLoaded=false;document.getElementById('chatStatus').textContent='Could not load chat history. You can still start a new chat.';await loadChatHistory();}}}
+async function sendChatMessage(){
+  if(chatSending)return;
+  const input=document.getElementById('chatInput'),status=document.getElementById('chatStatus'),send=document.getElementById('sendChatButton'),message=input.value.trim();
+  if(!message){status.textContent='Write a message first.';return;}
+  const requestToken=++chatSendToken;
+  chatSending=true;send.disabled=true;input.disabled=true;send.textContent='Checking...';
+  let userId=null;
+  try{
+    const session=await getChatSession();
+    if(requestToken!==chatSendToken)return;
+    if(!session){status.textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId){status.textContent='Your account is still loading. Please try again.';return;}
+    input.value='';send.textContent='Thinking...';
+    chatMessages.push({role:'user',content:message});renderChatMessages();status.textContent='Your AI assistant is thinking...';
+    const response=await fetchWithTimeout(SUPABASE_URL+'/functions/v1/ai-chat',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({message,conversation_id:chatConversationId})});
+    const result=await response.json().catch(()=>({}));
+    const current=await getChatSession();
+    if(requestToken!==chatSendToken||!current||current.user.id!==userId||chatUserId!==userId)return;
+    if(!response.ok){chatMessages.pop();chatMessages.push({role:'assistant',content:result.error||'The AI request failed. Please try again.'});status.textContent='Request failed. Check the message below.';}
+    else{chatConversationId=result.conversation_id;chatMessages.push({role:'assistant',content:result.reply||'The AI returned an empty response.'});status.textContent=typeof result.remaining_today==='number'?result.remaining_today+' AI requests remaining today on your shared plan allowance.':'Reply received.';}
+  }catch(error){
+    console.error('Chat request failed',error);
+    const current=await getChatSession().catch(()=>null);
+    if(requestToken===chatSendToken&&userId&&current&&current.user.id===userId&&chatUserId===userId){chatMessages.pop();chatMessages.push({role:'assistant',content:error.name==='AbortError'?'The request timed out. Please try again.':'Could not connect. Please check your connection and try again.'});status.textContent=error.name==='AbortError'?'Request timed out.':'Connection error.';}
+    else if(requestToken===chatSendToken&&!userId){status.textContent='Could not verify your sign-in. Please refresh and try again.';}
+  }finally{
+    if(requestToken===chatSendToken){
+      chatSending=false;send.disabled=false;input.disabled=false;send.textContent='Send ↑';
+      const current=await getChatSession().catch(()=>null);
+      if(userId&&current&&current.user.id===userId&&chatUserId===userId){renderChatMessages();await loadChatHistory();input.focus();}
+    }
+  }
+}
+document.getElementById('newChatButton').addEventListener('click',()=>{if(chatSending)return;chatLoadToken++;chatLoaded=true;chatConversationId=null;chatMessages=[];document.getElementById('chatStatus').textContent='New conversation started.';renderChatMessages();loadChatHistory();});
+document.getElementById('sendChatButton').addEventListener('click',sendChatMessage);
+document.getElementById('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMessage();}});
+</script>
+</body>
+</html>+(Number(payment.base_amount_minor)/100).toFixed(2):payment.currency==='IDR'?'Rp'+Number(payment.amount_idr).toLocaleString('id-ID'):(payment.currency||'').toUpperCase()+' '+Number(payment.amount_idr).toLocaleString('en-US');title.textContent=payment.plan.charAt(0).toUpperCase()+payment.plan.slice(1)+' · '+displayAmount;const date=document.createElement('span');date.textContent=new Date(payment.created_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});left.append(title,date);const right=document.createElement('div');right.style.cssText='display:flex;flex-direction:column;align-items:flex-end;gap:7px';const status=document.createElement('strong');status.textContent=({partially_refunded:'PARTIAL REFUND',chargeback:'CHARGEBACK',cancelled:'CANCELLED',expired:'EXPIRED',refunded:'REFUNDED',paid:'PAID',pending:'PENDING',failed:'FAILED'})[payment.status]||payment.status.toUpperCase();status.style.color=payment.status==='paid'?'#36d6a0':payment.status==='pending'?'#f5c76b':'#9ca9c2';right.appendChild(status);if(['pending','paid','partially_refunded','failed'].includes(payment.status)){const sync=document.createElement('button');sync.type='button';sync.className='secondary';sync.textContent=payment.status==='pending'?'Check payment':'Refresh status';sync.style.cssText='font-size:12px;padding:7px 10px';sync.addEventListener('click',()=>syncPayment(payment.order_id,sync));right.appendChild(sync);}row.append(left,right);history.appendChild(row);});}
+async function syncPayment(orderId,button){const original=button.textContent;button.disabled=true;button.textContent='Checking...';try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(!data.session)throw new Error('Please sign in again.');const response=await fetch(SUPABASE_URL+'/functions/v1/sync-midtrans-payment',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({order_id:orderId})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not verify this payment.');alert(result.message||'Payment status checked.');await loadDashboard();}catch(error){alert(error.message||'Payment check failed.');button.disabled=false;button.textContent=original;}}
+async function startCheckout(plan){const buttons=Array.from(document.querySelectorAll('#plans button'));buttons.forEach(button=>button.disabled=true);try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;const session=data.session;if(!session){alert('Please sign in before upgrading.');return;}const response=await fetch(SUPABASE_URL+'/functions/v1/create-midtrans-checkout',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({plan})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not start checkout. Please try again.');if(!result.checkout_url)throw new Error('Midtrans did not return a checkout link.');window.location.assign(result.checkout_url);}catch(error){console.error('Checkout error',error);alert(error.message||'Checkout failed. Please try again.');}finally{buttons.forEach(button=>button.disabled=false);}}
+async function loadDashboard(){const requestToken=++dashboardLoadToken;const isCurrent=()=>requestToken===dashboardLoadToken;const status=document.getElementById('dashboardStatus');if(!status)return;status.textContent='Loading your account usage...';try{const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const session=sessionData.session;if(!session){if(isCurrent())clearDashboard('Please sign in to view your account usage.');return;}const user=session.user;const bounds=jakartaDayBounds();const profilePromise=supabaseClient.from('profiles').select('display_name').eq('id',user.id).maybeSingle();const subscriptionPromise=supabaseClient.from('subscriptions').select('plan,current_period_end').eq('user_id',user.id).eq('status','active').gt('current_period_end',new Date().toISOString()).order('current_period_end',{ascending:false}).limit(1).maybeSingle();const [profileResult,subscriptionResult]=await Promise.all([profilePromise,subscriptionPromise]);if(profileResult.error)throw profileResult.error;if(subscriptionResult.error)throw subscriptionResult.error;const profile=profileResult.data||{};const plan=subscriptionResult.data&&Object.prototype.hasOwnProperty.call(DASHBOARD_PLAN_LIMITS,subscriptionResult.data.plan)?subscriptionResult.data.plan:'free';const limit=DASHBOARD_PLAN_LIMITS[plan];const rows=[];for(let offset=0;offset<limit;offset+=1000){const {data:page,error:usageError}=await supabaseClient.from('usage_events').select('input_tokens,output_tokens,estimated_cost_usd,created_at').eq('user_id',user.id).in('feature',['ai_chat','ai_content']).gte('created_at',bounds.start).lt('created_at',bounds.end).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+999);if(usageError)throw usageError;rows.push(...(page||[]));if(!page||page.length<1000)break;}const {data:currentSessionData,error:currentSessionError}=await supabaseClient.auth.getSession();if(currentSessionError)throw currentSessionError;if(!isCurrent()||!currentSessionData.session||currentSessionData.session.user.id!==user.id)return;const used=rows.length;const remaining=Math.max(0,limit-used);const inputTokens=rows.reduce((sum,row)=>sum+(Number(row.input_tokens)||0),0);const outputTokens=rows.reduce((sum,row)=>sum+(Number(row.output_tokens)||0),0);const estimatedCost=rows.reduce((sum,row)=>sum+(Number(row.estimated_cost_usd)||0),0);const percent=Math.min(100,Math.round((used/limit)*100));const displayName=String(profile.display_name||user.user_metadata?.user_name||user.email||'Creator').trim();setDashboardText('dashboardGreeting','Welcome, '+displayName+'. Here is your usage for '+bounds.label+'.');setDashboardText('dashboardPlan',plan.charAt(0).toUpperCase()+plan.slice(1));setDashboardText('dashboardPlanNote',plan==='free'?'Free account':'Your current subscription tier');setDashboardText('dashboardUsed',used.toLocaleString('en-US')+' / '+limit.toLocaleString('en-US'));setDashboardText('dashboardLimitNote',limit.toLocaleString('en-US')+' shared AI requests per day');setDashboardText('dashboardRemaining',remaining.toLocaleString('en-US'));setDashboardText('dashboardCost',formatDashboardCost(estimatedCost));setDashboardText('dashboardInputTokens',inputTokens.toLocaleString('en-US'));setDashboardText('dashboardOutputTokens',outputTokens.toLocaleString('en-US'));const bar=document.getElementById('dashboardProgressBar');if(bar)bar.style.width=percent+'%';const progress=document.getElementById('dashboardProgress');if(progress)progress.setAttribute('aria-valuenow',String(percent));await loadBillingDashboard(user.id);if(!isCurrent())return;const latestSession=await supabaseClient.auth.getSession();if(latestSession.error)throw latestSession.error;if(!latestSession.data.session||latestSession.data.session.user.id!==user.id)return;status.textContent=used+' completed AI request'+(used===1?'':'s')+' recorded today across chat and content tools. Usage refreshes when you open or refresh this dashboard.';}catch(error){console.error('Dashboard load failed',error);if(isCurrent())status.textContent='Could not load your usage right now. Tap Refresh to try again.';}}
+document.getElementById('refreshDashboardButton').addEventListener('click',loadDashboard);
+
+let chatConversationId=null,chatMessages=[],chatLoaded=false,chatSending=false,chatHistoryLoading=false,chatUserId=null,chatLoadToken=0,chatHistoryLoadToken=0,dashboardLoadToken=0,chatSendToken=0;
+async function getChatSession(){const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;return data.session;}
+function chatTitle(row){return (row.title&&row.title.trim())||'Untitled conversation';}
+async function loadChatHistory(){
+  const list=document.getElementById('chatHistoryList');
+  if(chatHistoryLoading)return;
+  chatHistoryLoading=true;
+  const requestToken=++chatHistoryLoadToken;
+  let requestUserId=null;
+  const isCurrent=()=>requestToken===chatHistoryLoadToken&&(!requestUserId||chatUserId===requestUserId);
+  try{
+    const session=await getChatSession();
+    if(!isCurrent())return;
+    if(!session){list.textContent='Sign in to see your saved chats.';return;}
+    requestUserId=session.user.id;
+    if(chatUserId!==requestUserId)return;
+    list.textContent='Loading conversations...';
+    const {data:rows,error}=await supabaseClient.from('conversations').select('id,title,updated_at').order('updated_at',{ascending:false}).limit(40);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!isCurrent()||!current||current.user.id!==requestUserId||chatUserId!==requestUserId)return;
+    list.replaceChildren();
+    if(!rows||!rows.length){
+      const empty=document.createElement('div');
+      empty.className='chat-history-empty';
+      empty.textContent='Your saved conversations will appear here.';
+      list.appendChild(empty);
+      return;
+    }
+    rows.forEach(row=>{
+      const item=document.createElement('button');
+      item.type='button';
+      item.className='chat-history-item'+(row.id===chatConversationId?' active':'');
+      item.textContent=chatTitle(row);
+      item.title=chatTitle(row);
+      item.dataset.conversationId=row.id;
+      item.addEventListener('click',()=>openSavedConversation(row.id));
+      list.appendChild(item);
+    });
+  }catch(error){
+    console.error('Chat history load failed',error);
+    if(isCurrent()&&(!requestUserId||chatUserId===requestUserId))list.textContent='Could not load chat history. Please try again.';
+  }finally{
+    if(requestToken===chatHistoryLoadToken)chatHistoryLoading=false;
+  }
+}
+async function openSavedConversation(id){
+  if(chatSending)return;
+  let userId=null,token=chatLoadToken;
+  try{
+    const session=await getChatSession();
+    if(!session){document.getElementById('chatStatus').textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId)return;
+    token=++chatLoadToken;
+    chatConversationId=id;
+    chatMessages=[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Loading conversation...';
+    const {data:rows,error}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);
+    if(error)throw error;
+    const current=await getChatSession();
+    if(!current||current.user.id!==userId||chatUserId!==userId||token!==chatLoadToken)return;
+    chatMessages=rows||[];
+    renderChatMessages();
+    document.getElementById('chatStatus').textContent='Conversation loaded.';
+    await loadChatHistory();
+  }catch(error){
+    console.error('Saved conversation load failed',error);
+    if(userId&&chatUserId===userId&&token===chatLoadToken)document.getElementById('chatStatus').textContent='Could not open this conversation. Please try again.';
+    else if(!userId)document.getElementById('chatStatus').textContent='Could not verify your sign-in. Please refresh and try again.';
+  }
+}
+function appendInlineMarkdown(parent,text){const pattern=/(`[^`]+`|\*\*[\s\S]+?\*\*|\*[^*\n]+\*)/g;let last=0,match;while((match=pattern.exec(text))!==null){if(match.index>last)parent.appendChild(document.createTextNode(text.slice(last,match.index)));const token=match[0];let node;if(token.startsWith('`')){node=document.createElement('code');node.textContent=token.slice(1,-1);node.style.cssText='background:#0d1629;padding:2px 5px;border-radius:4px;font-size:.92em';}else if(token.startsWith('**')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}else{node=document.createElement('em');node.textContent=token.slice(1,-1);}parent.appendChild(node);last=pattern.lastIndex;}if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)));}
+function renderAssistantMarkdown(container,markdown){
+  const lines=String(markdown||'').replace(/\r/g,'').split('\n');
+  let paragraph=null,list=null,numberedCount=0;
+  for(const line of lines){
+    const trimmed=line.trim();
+    if(!trimmed){paragraph=null;continue;}
+    const bullet=trimmed.match(/^[-*]\s+(.+)$/);
+    const numbered=trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if(numbered){
+      paragraph=null;list=null;numberedCount++;
+      const item=document.createElement('p');
+      item.style.cssText='margin:7px 0 12px;padding-left:2px';
+      const marker=document.createElement('strong');
+      marker.textContent=numberedCount+'. ';
+      item.appendChild(marker);
+      appendInlineMarkdown(item,numbered[1]);
+      container.appendChild(item);
+      continue;
+    }
+    if(bullet){
+      paragraph=null;
+      if(!list||list.tagName.toLowerCase()!=='ul'){
+        list=document.createElement('ul');
+        list.style.cssText='padding-left:22px;margin:7px 0 12px';
+        container.appendChild(list);
+      }
+      const li=document.createElement('li');
+      li.style.margin='5px 0';
+      appendInlineMarkdown(li,bullet[1]);
+      list.appendChild(li);
+      continue;
+    }
+    list=null;
+    const heading=trimmed.match(/^#{1,3}\s+(.+)$/);
+    if(heading){
+      paragraph=null;
+      const h=document.createElement('h3');
+      h.style.cssText='font-size:1.05em;margin:12px 0 6px';
+      appendInlineMarkdown(h,heading[1]);
+      container.appendChild(h);
+      continue;
+    }
+    if(!paragraph){
+      paragraph=document.createElement('p');
+      paragraph.style.cssText='margin:7px 0 12px';
+      container.appendChild(paragraph);
+    }else{
+      paragraph.appendChild(document.createElement('br'));
+    }
+    appendInlineMarkdown(paragraph,trimmed);
+  }
+}
+function renderChatMessages(){const box=document.getElementById('chatMessages');box.replaceChildren();if(!chatMessages.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='Hi! I’m ContentPilot AI. What are we creating or solving today?';box.appendChild(empty);}else{chatMessages.forEach(item=>{const bubble=document.createElement('div');bubble.className='chat-message '+(item.role==='user'?'user':'assistant');const role=document.createElement('span');role.className='chat-role';role.textContent=item.role==='user'?'You':'ContentPilot AI';const body=document.createElement('div');if(item.role==='assistant')renderAssistantMarkdown(body,item.content);else body.textContent=item.content;bubble.append(role,body);box.appendChild(bubble);});}box.scrollTop=box.scrollHeight;document.querySelectorAll('.chat-history-item').forEach(button=>button.classList.toggle('active',button.dataset.conversationId===chatConversationId));}
+async function loadLatestChat(force=false){if(chatLoaded&&!force)return;const token=++chatLoadToken;try{const session=await getChatSession();if(token!==chatLoadToken)return;if(!session){chatLoaded=false;document.getElementById('chatMessages').textContent='Please sign in to use ContentPilot AI Chat.';await loadChatHistory();return;}const userId=session.user.id;chatUserId=userId;document.getElementById('chatStatus').textContent='Loading your latest conversation...';const {data:latest,error}=await supabaseClient.from('conversations').select('id').order('updated_at',{ascending:false}).limit(1).maybeSingle();if(error)throw error;let messages=[];const conversationId=latest?.id||null;if(conversationId){const {data:rows,error:messageError}=await supabaseClient.from('messages').select('role,content').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);if(messageError)throw messageError;messages=rows||[];}const current=await getChatSession();if(token!==chatLoadToken||!current||current.user.id!==userId||chatUserId!==userId)return;chatConversationId=conversationId;chatMessages=messages;chatLoaded=true;renderChatMessages();document.getElementById('chatStatus').textContent='Your saved conversation is ready.';await loadChatHistory();}catch(error){console.error('Latest chat load failed',error);if(token===chatLoadToken){chatLoaded=false;document.getElementById('chatStatus').textContent='Could not load chat history. You can still start a new chat.';await loadChatHistory();}}}
+async function sendChatMessage(){
+  if(chatSending)return;
+  const input=document.getElementById('chatInput'),status=document.getElementById('chatStatus'),send=document.getElementById('sendChatButton'),message=input.value.trim();
+  if(!message){status.textContent='Write a message first.';return;}
+  const requestToken=++chatSendToken;
+  chatSending=true;send.disabled=true;input.disabled=true;send.textContent='Checking...';
+  let userId=null;
+  try{
+    const session=await getChatSession();
+    if(requestToken!==chatSendToken)return;
+    if(!session){status.textContent='Please sign in first.';return;}
+    userId=session.user.id;
+    if(chatUserId!==userId){status.textContent='Your account is still loading. Please try again.';return;}
+    input.value='';send.textContent='Thinking...';
+    chatMessages.push({role:'user',content:message});renderChatMessages();status.textContent='Your AI assistant is thinking...';
+    const response=await fetchWithTimeout(SUPABASE_URL+'/functions/v1/ai-chat',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({message,conversation_id:chatConversationId})});
+    const result=await response.json().catch(()=>({}));
+    const current=await getChatSession();
+    if(requestToken!==chatSendToken||!current||current.user.id!==userId||chatUserId!==userId)return;
+    if(!response.ok){chatMessages.pop();chatMessages.push({role:'assistant',content:result.error||'The AI request failed. Please try again.'});status.textContent='Request failed. Check the message below.';}
+    else{chatConversationId=result.conversation_id;chatMessages.push({role:'assistant',content:result.reply||'The AI returned an empty response.'});status.textContent=typeof result.remaining_today==='number'?result.remaining_today+' AI requests remaining today on your shared plan allowance.':'Reply received.';}
+  }catch(error){
+    console.error('Chat request failed',error);
+    const current=await getChatSession().catch(()=>null);
+    if(requestToken===chatSendToken&&userId&&current&&current.user.id===userId&&chatUserId===userId){chatMessages.pop();chatMessages.push({role:'assistant',content:error.name==='AbortError'?'The request timed out. Please try again.':'Could not connect. Please check your connection and try again.'});status.textContent=error.name==='AbortError'?'Request timed out.':'Connection error.';}
+    else if(requestToken===chatSendToken&&!userId){status.textContent='Could not verify your sign-in. Please refresh and try again.';}
+  }finally{
+    if(requestToken===chatSendToken){
+      chatSending=false;send.disabled=false;input.disabled=false;send.textContent='Send ↑';
+      const current=await getChatSession().catch(()=>null);
+      if(userId&&current&&current.user.id===userId&&chatUserId===userId){renderChatMessages();await loadChatHistory();input.focus();}
+    }
+  }
+}
+document.getElementById('newChatButton').addEventListener('click',()=>{if(chatSending)return;chatLoadToken++;chatLoaded=true;chatConversationId=null;chatMessages=[];document.getElementById('chatStatus').textContent='New conversation started.';renderChatMessages();loadChatHistory();});
+document.getElementById('sendChatButton').addEventListener('click',sendChatMessage);
+document.getElementById('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMessage();}});
+</script>
+</body>
+</html>+(cents/100).toFixed(2)+' <span class="small">/ 30 days · USD</span>';});if(note)note.textContent='International checkout is charged in USD through PayPal.';return;}try{const response=await fetch('https://api.frankfurter.dev/v2/rate/usd/idr',{headers:{Accept:'application/json'}});if(!response.ok)throw new Error('FX unavailable');const data=await response.json();const rate=Number(data.rate);if(request!==checkoutRateRequest)return;if(!Number.isFinite(rate)||rate<1000||rate>100000)throw new Error('Invalid FX rate');plans.forEach(([id,cents])=>{const node=document.getElementById(id);if(node)node.innerHTML='Rp'+Math.ceil(cents/100*rate).toLocaleString('id-ID')+' <span class="small">/ 30 days · IDR</span>';});if(note)note.textContent='Indicative IDR prices · reference rate '+rate.toLocaleString('en-US')+' · '+data.date+'. Final amount is recalculated securely at checkout.';}catch(error){if(request!==checkoutRateRequest)return;if(note)note.textContent='Live IDR estimate unavailable. The exact amount will be calculated securely at checkout.';}}
+async function startCheckout(plan){const buttons=Array.from(document.querySelectorAll('#plans button'));buttons.forEach(button=>button.disabled=true);try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;const session=data.session;if(!session){alert('Please sign in before upgrading.');return;}const currency=selectedCheckoutCurrency();const endpoint=currency==='USD'?'create-paypal-order':'create-midtrans-checkout';const response=await fetch(SUPABASE_URL+'/functions/v1/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({plan})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not start checkout. Please try again.');if(!result.checkout_url)throw new Error('Payment provider did not return a checkout link.');window.location.assign(result.checkout_url);}catch(error){console.error('Checkout error',error);alert(error.message||'Checkout failed. Please try again.');}finally{buttons.forEach(button=>button.disabled=false);}}
+let paypalReturnHandled=false;
+async function handlePayPalReturn(session){if(paypalReturnHandled||!session)return;const params=new URLSearchParams(window.location.search);if(params.get('paypal')!=='success')return;const localOrder=params.get('order_id');if(!localOrder)return;paypalReturnHandled=true;try{const response=await fetch(SUPABASE_URL+'/functions/v1/capture-paypal-order',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({order_id:localOrder})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Payment verification is still pending.');alert('PayPal payment verified. Your subscription is being updated.');}catch(error){paypalReturnHandled=false;console.error('PayPal return verification failed',error);alert(error.message||'Could not verify PayPal payment. Do not pay again; refresh your dashboard or contact support.');}finally{params.delete('paypal');params.delete('order_id');const query=params.toString();history.replaceState({},'',window.location.pathname+(query?'?'+query:''));}}
 async function loadDashboard(){const requestToken=++dashboardLoadToken;const isCurrent=()=>requestToken===dashboardLoadToken;const status=document.getElementById('dashboardStatus');if(!status)return;status.textContent='Loading your account usage...';try{const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const session=sessionData.session;if(!session){if(isCurrent())clearDashboard('Please sign in to view your account usage.');return;}const user=session.user;const bounds=jakartaDayBounds();const profilePromise=supabaseClient.from('profiles').select('display_name').eq('id',user.id).maybeSingle();const subscriptionPromise=supabaseClient.from('subscriptions').select('plan,current_period_end').eq('user_id',user.id).eq('status','active').gt('current_period_end',new Date().toISOString()).order('current_period_end',{ascending:false}).limit(1).maybeSingle();const [profileResult,subscriptionResult]=await Promise.all([profilePromise,subscriptionPromise]);if(profileResult.error)throw profileResult.error;if(subscriptionResult.error)throw subscriptionResult.error;const profile=profileResult.data||{};const plan=subscriptionResult.data&&Object.prototype.hasOwnProperty.call(DASHBOARD_PLAN_LIMITS,subscriptionResult.data.plan)?subscriptionResult.data.plan:'free';const limit=DASHBOARD_PLAN_LIMITS[plan];const rows=[];for(let offset=0;offset<limit;offset+=1000){const {data:page,error:usageError}=await supabaseClient.from('usage_events').select('input_tokens,output_tokens,estimated_cost_usd,created_at').eq('user_id',user.id).in('feature',['ai_chat','ai_content']).gte('created_at',bounds.start).lt('created_at',bounds.end).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+999);if(usageError)throw usageError;rows.push(...(page||[]));if(!page||page.length<1000)break;}const {data:currentSessionData,error:currentSessionError}=await supabaseClient.auth.getSession();if(currentSessionError)throw currentSessionError;if(!isCurrent()||!currentSessionData.session||currentSessionData.session.user.id!==user.id)return;const used=rows.length;const remaining=Math.max(0,limit-used);const inputTokens=rows.reduce((sum,row)=>sum+(Number(row.input_tokens)||0),0);const outputTokens=rows.reduce((sum,row)=>sum+(Number(row.output_tokens)||0),0);const estimatedCost=rows.reduce((sum,row)=>sum+(Number(row.estimated_cost_usd)||0),0);const percent=Math.min(100,Math.round((used/limit)*100));const displayName=String(profile.display_name||user.user_metadata?.user_name||user.email||'Creator').trim();setDashboardText('dashboardGreeting','Welcome, '+displayName+'. Here is your usage for '+bounds.label+'.');setDashboardText('dashboardPlan',plan.charAt(0).toUpperCase()+plan.slice(1));setDashboardText('dashboardPlanNote',plan==='free'?'Free account':'Your current subscription tier');setDashboardText('dashboardUsed',used.toLocaleString('en-US')+' / '+limit.toLocaleString('en-US'));setDashboardText('dashboardLimitNote',limit.toLocaleString('en-US')+' shared AI requests per day');setDashboardText('dashboardRemaining',remaining.toLocaleString('en-US'));setDashboardText('dashboardCost',formatDashboardCost(estimatedCost));setDashboardText('dashboardInputTokens',inputTokens.toLocaleString('en-US'));setDashboardText('dashboardOutputTokens',outputTokens.toLocaleString('en-US'));const bar=document.getElementById('dashboardProgressBar');if(bar)bar.style.width=percent+'%';const progress=document.getElementById('dashboardProgress');if(progress)progress.setAttribute('aria-valuenow',String(percent));await loadBillingDashboard(user.id);if(!isCurrent())return;const latestSession=await supabaseClient.auth.getSession();if(latestSession.error)throw latestSession.error;if(!latestSession.data.session||latestSession.data.session.user.id!==user.id)return;status.textContent=used+' completed AI request'+(used===1?'':'s')+' recorded today across chat and content tools. Usage refreshes when you open or refresh this dashboard.';}catch(error){console.error('Dashboard load failed',error);if(isCurrent())status.textContent='Could not load your usage right now. Tap Refresh to try again.';}}
 document.getElementById('refreshDashboardButton').addEventListener('click',loadDashboard);
 
