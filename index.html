@@ -100,17 +100,15 @@ button:focus:not(:focus-visible){outline:none}
 <h2>AI Image Generator 🖼️</h2>
 <p class="small">One creative studio for anime, photorealism, illustration, products, marketing, 3D, and branding.</p>
 <label for="imagePrompt">Describe the image you want</label>
-<textarea id="imagePrompt" maxlength="4000" placeholder="Example: A cinematic product photograph of a premium black sneaker on a reflective studio floor, dramatic rim lighting..."></textarea>
+<textarea id="imagePrompt" maxlength="2000" placeholder="Example: A cinematic product photograph of a premium black sneaker on a reflective studio floor, dramatic rim lighting..."></textarea>
 <div class="auth-row" style="gap:12px;align-items:flex-start">
 <div style="flex:1;min-width:140px"><label for="imageMode">Creative mode</label><select id="imageMode"><option value="anime">Anime & manga</option><option value="photorealistic">Photorealistic</option><option value="illustration">Illustration & digital art</option><option value="product">Product photography</option><option value="marketing">Marketing & advertising</option><option value="3d">3D rendering</option><option value="branding">Logos & branding</option></select></div>
 <div style="flex:1;min-width:140px"><label for="imageAspect">Aspect ratio</label><select id="imageAspect"><option value="1:1">Square · 1:1</option><option value="9:16">Portrait · 9:16</option><option value="16:9">Landscape · 16:9</option><option value="4:5">Portrait · 4:5</option></select></div>
 </div>
 <label for="imageStyle">Visual direction</label><select id="imageStyle"><option value="auto">Let AI choose</option><option value="clean-studio">Clean studio</option><option value="luxury-advertising">Luxury advertising</option><option value="lifestyle">Lifestyle scene</option><option value="editorial">Editorial photography</option><option value="creative-background">Creative background</option><option value="cinematic">Cinematic</option><option value="gothic-fantasy">Dark fantasy / gothic</option><option value="minimal">Minimal</option></select>
-<label for="imageQuality">Image quality</label><select id="imageQuality"><option value="low" selected>Draft · lower cost</option><option value="medium">Standard</option><option value="high">High detail</option></select>
-<label for="imageReference">Reference image (optional)</label><input id="imageReference" type="file" accept="image/png,image/jpeg,image/webp"><p class="small">Use a reference to guide a new image or edit. Exact logos, labels, and product details are not guaranteed to remain identical.</p>
-<div id="imageReferencePreview" class="small" aria-live="polite">No reference image selected.</div>
-<button class="full" id="generateImageButton" type="button" onclick="generateImage()" disabled>Generation setup pending</button>
-<p id="imageGeneratorStatus" class="small" role="status" aria-live="polite">Live generation is locked by a server-side spending gate. When enabled, the default safety limit is one image per account per Jakarta day. Images are downloaded by you; an in-app gallery is not enabled yet.</p>
+<p class="small">Free model quality is fixed. Reference-image editing is not available in this free version.</p><p class="small">Your prompt is sent to Pollinations to create the image. Do not include passwords or sensitive personal information.</p>
+<button class="full" id="generateImageButton" type="button" onclick="generateImage()" disabled>Sign in to Generate Images</button>
+<p id="imageGeneratorStatus" class="small" role="status" aria-live="polite">Free image generation: 5 images per signed-in account per Jakarta day. The free provider adds its watermark and allows one generation every 45 seconds across the app. Reference-image editing and advanced quality controls are not available in this free version.</p>
 <div id="imageResult" class="result" aria-live="polite" aria-atomic="true">Your generated image will appear here.</div>
 </div></section>
 <section id="plans" class="section">
@@ -129,7 +127,7 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const loginButton=document.getElementById('githubSignIn'),googleButton=document.getElementById('googleSignIn'),emailButton=document.getElementById('emailSignInButton'),emailInput=document.getElementById('emailSignIn'),logoutButton=document.getElementById('githubSignOut'),authStatus=document.getElementById('authStatus');
 let contentToolEpoch=0;
 let imageGenerationEpoch=0,imageOutputUrl=null;
-function updateAuth(session){const user=session?.user;const nextUserId=user?.id||null;if(typeof chatUserId!=='undefined'&&chatUserId!==nextUserId){chatUserId=nextUserId;contentToolEpoch++;imageGenerationEpoch++;if(imageOutputUrl){URL.revokeObjectURL(imageOutputUrl);imageOutputUrl=null;}const imageBox=document.getElementById('imageResult');if(imageBox)imageBox.textContent='Your generated image will appear here.';const imageButton=document.getElementById('generateImageButton');if(imageButton){imageButton.disabled=true;imageButton.textContent='Generation setup pending';}document.querySelectorAll('[data-content-tool-busy="true"]').forEach(button=>{button.disabled=false;if(button.dataset.contentToolOriginal!==undefined){button.textContent=button.dataset.contentToolOriginal;delete button.dataset.contentToolOriginal;}delete button.dataset.contentToolBusy;});['captionResult','ideasResult','scriptResult','hashResult','translateResult','repurposeResult'].forEach(id=>{const box=document.getElementById(id);if(box){box.dataset.generatedText='';box.textContent='';}});chatSendToken++;chatSending=false;const chatSendButton=document.getElementById('sendChatButton'),chatInputField=document.getElementById('chatInput');if(chatSendButton){chatSendButton.disabled=false;chatSendButton.textContent='Send ↑';}if(chatInputField)chatInputField.disabled=false;chatLoadToken++;chatLoaded=false;chatConversationId=null;chatMessages=[];chatHistoryLoading=false;chatHistoryLoadToken++;dashboardLoadToken++;const messages=document.getElementById('chatMessages');if(messages){messages.replaceChildren();const empty=document.createElement('div');empty.className='chat-empty';empty.textContent=user?'Loading your saved conversations...':'Sign in to start chatting.';messages.appendChild(empty);}const history=document.getElementById('chatHistoryList');if(history)history.textContent=user?'Loading conversations...':'Sign in to see your saved chats.';document.getElementById('chatStatus').textContent=user?'Loading your account chat...':'Sign in to use ContentPilot AI Chat.';}loginButton.hidden=!!user;googleButton.hidden=!!user;emailInput.hidden=!!user;emailButton.hidden=!!user;logoutButton.hidden=!user;authStatus.textContent=user?'Signed in as '+(user.email||'your account'):'Sign in with Google or your email.';}
+function updateAuth(session){const user=session?.user;const nextUserId=user?.id||null;if(typeof chatUserId!=='undefined'&&chatUserId!==nextUserId){chatUserId=nextUserId;contentToolEpoch++;imageGenerationEpoch++;if(imageOutputUrl){URL.revokeObjectURL(imageOutputUrl);imageOutputUrl=null;}const imageBox=document.getElementById('imageResult');if(imageBox)imageBox.textContent='Your generated image will appear here.';const imageButton=document.getElementById('generateImageButton');if(imageButton){imageButton.disabled=true;imageButton.textContent='Generation setup pending';}document.querySelectorAll('[data-content-tool-busy="true"]').forEach(button=>{button.disabled=false;if(button.dataset.contentToolOriginal!==undefined){button.textContent=button.dataset.contentToolOriginal;delete button.dataset.contentToolOriginal;}delete button.dataset.contentToolBusy;});['captionResult','ideasResult','scriptResult','hashResult','translateResult','repurposeResult'].forEach(id=>{const box=document.getElementById(id);if(box){box.dataset.generatedText='';box.textContent='';}});chatSendToken++;chatSending=false;const chatSendButton=document.getElementById('sendChatButton'),chatInputField=document.getElementById('chatInput');if(chatSendButton){chatSendButton.disabled=false;chatSendButton.textContent='Send ↑';}if(chatInputField)chatInputField.disabled=false;chatLoadToken++;chatLoaded=false;chatConversationId=null;chatMessages=[];chatHistoryLoading=false;chatHistoryLoadToken++;dashboardLoadToken++;const messages=document.getElementById('chatMessages');if(messages){messages.replaceChildren();const empty=document.createElement('div');empty.className='chat-empty';empty.textContent=user?'Loading your saved conversations...':'Sign in to start chatting.';messages.appendChild(empty);}const history=document.getElementById('chatHistoryList');if(history)history.textContent=user?'Loading conversations...':'Sign in to see your saved chats.';document.getElementById('chatStatus').textContent=user?'Loading your account chat...':'Sign in to use ContentPilot AI Chat.';}loginButton.hidden=!!user;googleButton.hidden=!!user;emailInput.hidden=!!user;emailButton.hidden=!!user;logoutButton.hidden=!user;authStatus.textContent=user?'Signed in as '+(user.email||'your account'):'Sign in with Google or your email.';const imageGeneratorButton=document.getElementById('generateImageButton');if(imageGeneratorButton){imageGeneratorButton.disabled=!user;imageGeneratorButton.textContent=user?'Generate Image':'Sign in to Generate Images';}}
 loginButton.addEventListener('click',async()=>{loginButton.disabled=true;authStatus.textContent='Connecting to GitHub...';try{const {error}=await supabaseClient.auth.signInWithOAuth({provider:'github',options:{redirectTo:window.location.origin+window.location.pathname}});if(error)authStatus.textContent='GitHub sign-in failed: '+error.message;}catch(error){console.error('GitHub sign-in failed',error);authStatus.textContent='Could not start GitHub sign-in. Please try again.';}finally{loginButton.disabled=false;}});
 googleButton.addEventListener('click',async()=>{googleButton.disabled=true;authStatus.textContent='Connecting to Google...';try{const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+window.location.pathname}});if(error)authStatus.textContent='Google sign-in failed: '+error.message;}catch(error){console.error('Google sign-in failed',error);authStatus.textContent='Could not start Google sign-in. Please try again.';}finally{googleButton.disabled=false;}});
 emailButton.addEventListener('click',async()=>{const email=emailInput.value.trim();if(!email||!emailInput.checkValidity()){authStatus.textContent='Enter a valid email address first.';emailInput.focus();return;}emailButton.disabled=true;authStatus.textContent='Sending your secure sign-in link...';try{const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin+window.location.pathname}});authStatus.textContent=error?'Could not send sign-in link: '+error.message:'Check your inbox for your secure ContentPilot AI sign-in link. It may take a minute to arrive.';}catch(error){console.error('Email sign-in request failed',error);authStatus.textContent='Could not send sign-in link. Please try again.';}finally{emailButton.disabled=false;}});
@@ -202,12 +200,12 @@ async function generateImage(){
   const resultBox=document.getElementById('imageResult');
   const prompt=document.getElementById('imagePrompt').value.trim();
   if(!prompt){alert('Describe the image first.');document.getElementById('imagePrompt').focus();return;}
-  if(prompt.length>4000){status.textContent='Keep the image prompt under 4,000 characters.';return;}
+  if(prompt.length>2000){status.textContent='Keep the image prompt under 2,000 characters.';return;}
   const requestEpoch=++imageGenerationEpoch;
   let requestUserId=null;
   button.disabled=true;
   button.textContent='Generating...';
-  status.textContent='Checking your account and daily image allowance...';
+  status.textContent='Checking your sign-in and free daily image allowance...';
   resultBox.replaceChildren();
   try{
     const {data,error}=await supabaseClient.auth.getSession();
@@ -216,21 +214,22 @@ async function generateImage(){
     if(!data.session)throw new Error('Please sign in first.');
     requestUserId=data.session.user.id;
     if(chatUserId!==requestUserId)throw new Error('Your account is still loading. Please try again.');
-    const form=new FormData();
-    form.append('prompt',prompt);
-    form.append('mode',document.getElementById('imageMode').value);
-    form.append('aspect',document.getElementById('imageAspect').value);
-    form.append('style',document.getElementById('imageStyle').value);
-    form.append('quality',document.getElementById('imageQuality').value);
-    const reference=imageReferenceInput.files&&imageReferenceInput.files[0];
-    if(reference)form.append('reference',reference,reference.name);
-    status.textContent='Creating your image. This can take up to two minutes...';
+    status.textContent='Creating your image with the free SANA model. This may take a little while...';
     const response=await fetchWithTimeout(SUPABASE_URL+'/functions/v1/image-generator',{
       method:'POST',
-      headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},
-      body:form
-    },135000);
-    if(!response.ok){const failure=await response.json().catch(()=>({}));throw new Error(failure.error||'Image generation failed. Please try again.');}
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},
+      body:JSON.stringify({
+        prompt,
+        mode:document.getElementById('imageMode').value,
+        aspect:document.getElementById('imageAspect').value,
+        style:document.getElementById('imageStyle').value
+      })
+    },125000);
+    if(!response.ok){
+      const failure=await response.json().catch(()=>({}));
+      const retry=Number(failure.retry_after_seconds||0);
+      throw new Error((failure.error||'Image generation failed. Please try again.')+(retry>0?' Try again in about '+retry+' seconds.':''));
+    }
     const blob=await response.blob();
     if(!blob.size)throw new Error('The image response was empty.');
     const {data:currentData,error:currentError}=await supabaseClient.auth.getSession();
@@ -241,46 +240,25 @@ async function generateImage(){
     const image=document.createElement('img');
     image.src=imageOutputUrl;
     image.alt='AI-generated image';
+    const extension=blob.type.includes('png')?'png':blob.type.includes('webp')?'webp':'jpg';
     const download=document.createElement('a');
     download.href=imageOutputUrl;
-    download.download='contentpilot-ai-image-'+new Date().toISOString().slice(0,10)+'.png';
+    download.download='contentpilot-ai-image-'+new Date().toISOString().slice(0,10)+'.'+extension;
     download.className='secondary';
     download.style.cssText='display:inline-block;margin-top:10px;padding:12px 16px;border-radius:10px;color:white;text-decoration:none;font-weight:bold';
-    download.textContent='Download PNG';
+    download.textContent='Download Image';
     resultBox.replaceChildren(image,download);
-    const model=response.headers.get('X-ContentPilot-Model')||'the image model';
-    const remaining=response.headers.get('X-ContentPilot-Remaining-Today');
-    const imageRemaining=response.headers.get('X-ContentPilot-Image-Remaining-Today');
-    status.textContent='Image created with '+model+'. '+(remaining!==null?remaining+' shared AI requests remaining today.':'')+' '+(imageRemaining!==null?imageRemaining+' image generations remaining today.':'');
+    const model=response.headers.get('X-ContentPilot-Model')||'the free image model';
+    const remaining=response.headers.get('X-ContentPilot-Image-Remaining-Today');
+    status.textContent='Image created with '+model+'. '+(remaining!==null?remaining+' of 5 free images remaining today.':'')+' The provider watermark is included.';
+    if(document.getElementById('dashboard')?.classList.contains('active'))loadDashboard();
   }catch(error){
     const {data:currentData}=await supabaseClient.auth.getSession().catch(()=>({data:{session:null}}));
-    if(requestEpoch===imageGenerationEpoch&&(requestUserId===null||currentData.session?.user?.id===requestUserId))status.textContent=error.name==='AbortError'?'Image generation took too long. Please try again.':(error.message||'Could not connect to the image generator.');
+    if(requestEpoch===imageGenerationEpoch&&(requestUserId===null||currentData.session?.user?.id===requestUserId))status.textContent=error.name==='AbortError'?'Image generation took too long. Your free daily allowance should be restored. Please try again.':(error.message||'Could not connect to the free image generator.');
   }finally{
-    if(requestEpoch===imageGenerationEpoch){button.disabled=false;button.textContent='Generate Image';}
+    if(requestEpoch===imageGenerationEpoch){button.disabled=!requestUserId;button.textContent=requestUserId?'Generate Image':'Sign in to Generate Images';}
   }
 }
-const imageReferenceInput=document.getElementById('imageReference');
-const imageReferencePreview=document.getElementById('imageReferencePreview');
-let imageReferencePreviewUrl=null;
-imageReferenceInput.addEventListener('change',()=>{
-  const file=imageReferenceInput.files&&imageReferenceInput.files[0];
-  if(imageReferencePreviewUrl){URL.revokeObjectURL(imageReferencePreviewUrl);imageReferencePreviewUrl=null;}
-  imageReferencePreview.replaceChildren();
-  if(!file){imageReferencePreview.textContent='No reference image selected.';return;}
-  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024){
-    imageReferenceInput.value='';
-    imageReferencePreview.textContent='Choose a PNG, JPEG, or WebP image smaller than 8 MB.';
-    return;
-  }
-  imageReferencePreviewUrl=URL.createObjectURL(file);
-  const preview=document.createElement('img');
-  preview.src=imageReferencePreviewUrl;
-  preview.alt='Selected reference image preview';
-  preview.style.cssText='display:block;max-width:100%;max-height:180px;border-radius:9px;margin-top:8px';
-  const caption=document.createElement('span');
-  caption.textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB';
-  imageReferencePreview.append(preview,caption);
-});
 function translateText(){const input=document.getElementById('translateInput').value.trim();if(!input)return alert('Enter some text first.');const source=document.getElementById('translateSource').value;const target=document.getElementById('translateTarget').value;if(source===target)return alert('Choose two different languages.');const prompt=(source==='Auto-detect'?'Detect the source language automatically and translate':'Translate from '+source)+' into '+target+'. Preserve the original meaning, tone, names, punctuation, paragraph breaks, and formatting. Use natural, fluent language appropriate for native speakers. Do not summarize, explain, or add information. Return only the translation.\n\nTEXT TO TRANSLATE:\n'+input;generateContentTool('translate',prompt,'translateResult',document.querySelector('#translate button.full'));}
 function copyResult(id){const box=document.getElementById(id);let text=box.dataset.generatedText||box.textContent;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Please select and copy manually.'));else alert('Please select and copy manually.');}
 function getCalendar(){try{const saved=JSON.parse(localStorage.getItem('cp_calendar')||'[]');return Array.isArray(saved)?saved.filter(item=>item&&typeof item.title==='string'&&typeof item.date==='string'):[];}catch(e){return [];}}
