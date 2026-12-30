@@ -90,10 +90,15 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { "Authorization": `Bearer ${openaiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: "gpt-6-luna", input: [{ role: "system", content: system }, { role: "user", content: prompt }], max_output_tokens: feature === "repurpose" ? 2600 : 1400 }),
+      signal: AbortSignal.timeout(70_000),
     });
-  } catch {
+  } catch (error) {
     await release(admin, reservationId, userId);
-    return json({ error: "The AI provider could not be reached. Please try again." }, 502);
+    if (error instanceof Error && error.name === "AbortError") {
+      return json({ error: "The AI provider took too long to respond. Your reserved request was released. Please try again." }, 504);
+    }
+    console.error("Content tool provider connection failed", error);
+    return json({ error: "The AI provider could not be reached. Your reserved request was released." }, 502);
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
