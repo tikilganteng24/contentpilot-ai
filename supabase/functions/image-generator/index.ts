@@ -180,10 +180,6 @@ Deno.serve(async (req: Request) => {
 
   const contentType = providerResponse.headers.get("content-type") ?? "";
   const isImageResponse = contentType.toLowerCase().startsWith("image/");
-  // Some provider/CDN responses carry a usable JPEG while incorrectly returning HTTP 400.
-  // Trust the image MIME type and validate the bytes below instead of discarding that image.
-  const contentType = providerResponse.headers.get("content-type") ?? "";
-  const isImageResponse = contentType.toLowerCase().startsWith("image/");
   // A provider may return a JPEG containing a rate-limit notice with HTTP 400.
   // Never treat an image MIME type alone as proof that generation succeeded.
   if (!providerResponse.ok) {
@@ -199,7 +195,7 @@ Deno.serve(async (req: Request) => {
         { "Retry-After": String(retryAfter) },
       );
     }
-    if (failedStatus === 400 || failedStatus === 422) {
+    if (failedStatus === 422) {
       return json({ error: "The free image provider could not accept this prompt. Try changing the wording." }, 400);
     }
     return json({ error: "The free image provider is temporarily unavailable. Your daily allowance was restored." }, 502);
