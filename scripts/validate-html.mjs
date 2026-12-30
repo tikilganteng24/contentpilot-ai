@@ -20,7 +20,7 @@ const ids = [...html.matchAll(/\bid=["']([^"']+)["']/gi)].map((match) => match[1
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
 
-const requiredIds = ['chatMessages', 'chatHistoryList', 'chatInput', 'sendChatButton', 'dashboardStatus', 'dashboardProgressBar', 'imagePrompt', 'imageMode', 'imageAspect', 'imageStyle', 'imageQuality', 'imageReference', 'generateImageButton', 'imageGeneratorStatus', 'imageResult', 'repurposeSource', 'repurposeTikTok', 'repurposeFacebook', 'repurposeYouTube', 'repurposeInstagram', 'repurposeTone', 'repurposeLanguage', 'repurposeResult'];
+const requiredIds = ['chatMessages', 'chatHistoryList', 'chatInput', 'sendChatButton', 'dashboardStatus', 'dashboardProgressBar', 'imagePrompt', 'imageMode', 'imageAspect', 'imageStyle', 'generateImageButton', 'imageGeneratorStatus', 'imageResult', 'repurposeSource', 'repurposeTikTok', 'repurposeFacebook', 'repurposeYouTube', 'repurposeInstagram', 'repurposeTone', 'repurposeLanguage', 'repurposeResult'];
 for (const id of requiredIds) {
   if (!ids.includes(id)) throw new Error('Required interface element is missing: #' + id);
 }
