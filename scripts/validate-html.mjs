@@ -13,7 +13,7 @@ const ids = [...html.matchAll(/\bid=["']([^"']+)["']/gi)].map((match) => match[1
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
 
-const requiredIds = ['chatMessages', 'chatHistoryList', 'chatInput', 'sendChatButton', 'dashboardStatus', 'dashboardProgressBar', 'imagePrompt', 'imageMode', 'imageAspect', 'imageStyle', 'imageQuality', 'imageReference', 'generateImageButton', 'imageGeneratorStatus', 'imageResult'];
+const requiredIds = ['chatMessages', 'chatHistoryList', 'chatInput', 'sendChatButton', 'dashboardStatus', 'dashboardProgressBar', 'imagePrompt', 'imageMode', 'imageAspect', 'imageStyle', 'imageQuality', 'imageReference', 'generateImageButton', 'imageGeneratorStatus', 'imageResult', 'repurposeSource', 'repurposeTone', 'repurposeLanguage', 'repurposeResult'];
 for (const id of requiredIds) {
   if (!ids.includes(id)) throw new Error('Required interface element is missing: #' + id);
 }
@@ -53,6 +53,8 @@ const requiredSafetyGuards = [
   ['Ideas empty-input guard', "if(!niche){alert('Enter your content niche first.')"],
   ['Script empty-input guard', "if(!topic){alert('Enter a video topic first.')"],
   ['Hashtag empty-input guard', "if(!topic){alert('Enter a content topic first.')"],
+  ['Repurposer platform validation', "if(!platforms.length){alert('Select at least one platform.')"],
+  ['Repurposer feature routing', "generateContentTool('repurpose',prompt,'repurposeResult',button)"],
 ];
 for (const [label, snippet] of requiredSafetyGuards) {
   if (!html.includes(snippet)) throw new Error('Required safety guard is missing: ' + label);
