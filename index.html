@@ -230,16 +230,12 @@ async function generateImage(){
       headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},
       body:form
     },135000);
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(result.error||'Image generation failed. Please try again.');
+    if(!response.ok){const failure=await response.json().catch(()=>({}));throw new Error(failure.error||'Image generation failed. Please try again.');}
+    const blob=await response.blob();
+    if(!blob.size)throw new Error('The image response was empty.');
     const {data:currentData,error:currentError}=await supabaseClient.auth.getSession();
     if(currentError)throw currentError;
     if(requestEpoch!==imageGenerationEpoch||!currentData.session||currentData.session.user.id!==requestUserId||chatUserId!==requestUserId)return;
-    if(typeof result.image!=='string'||!result.image)throw new Error('The image response was empty.');
-    const binary=atob(result.image);
-    const bytes=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    const blob=new Blob([bytes],{type:result.mime_type||'image/png'});
     if(imageOutputUrl)URL.revokeObjectURL(imageOutputUrl);
     imageOutputUrl=URL.createObjectURL(blob);
     const image=document.createElement('img');
@@ -252,7 +248,10 @@ async function generateImage(){
     download.style.cssText='display:inline-block;margin-top:10px;padding:12px 16px;border-radius:10px;color:white;text-decoration:none;font-weight:bold';
     download.textContent='Download PNG';
     resultBox.replaceChildren(image,download);
-    status.textContent='Image created with '+(result.model||'the image model')+'. '+(typeof result.remaining_today==='number'?result.remaining_today+' shared AI requests remaining today.':'')+' '+(typeof result.image_remaining_today==='number'?result.image_remaining_today+' image generations remaining today.':'');
+    const model=response.headers.get('X-ContentPilot-Model')||'the image model';
+    const remaining=response.headers.get('X-ContentPilot-Remaining-Today');
+    const imageRemaining=response.headers.get('X-ContentPilot-Image-Remaining-Today');
+    status.textContent='Image created with '+model+'. '+(remaining!==null?remaining+' shared AI requests remaining today.':'')+' '+(imageRemaining!==null?imageRemaining+' image generations remaining today.':'');
   }catch(error){
     const {data:currentData}=await supabaseClient.auth.getSession().catch(()=>({data:{session:null}}));
     if(requestEpoch===imageGenerationEpoch&&(requestUserId===null||currentData.session?.user?.id===requestUserId))status.textContent=error.name==='AbortError'?'Image generation took too long. Please try again.':(error.message||'Could not connect to the image generator.');
