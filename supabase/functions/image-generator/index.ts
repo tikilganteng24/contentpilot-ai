@@ -180,10 +180,15 @@ Deno.serve(async (req: Request) => {
     console.error("Atomic image usage finalization failed", completionError?.message ?? "not completed", response.headers.get("x-request-id"));
     return json({ error: "The image was generated, but usage tracking failed. Please contact support before retrying.", request_id: response.headers.get("x-request-id") }, 503);
   }
-  return json({
-    image, mime_type: "image/png", model: result.model ?? MODEL, plan,
-    remaining_today: Math.max(0, PLAN_LIMITS[plan] - Number(reservation.used_today ?? 0)),
-    image_remaining_today: Math.max(0, 1 - Number(imageReservation.used_today ?? 0)),
-    request_id: response.headers.get("x-request-id"),
-  });
+  const binary = Uint8Array.from(atob(image), (character) => character.charCodeAt(0));
+  const headers = new Headers(corsHeaders);
+  headers.set("Content-Type", "image/png");
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("Access-Control-Expose-Headers", "X-ContentPilot-Model, X-ContentPilot-Plan, X-ContentPilot-Remaining-Today, X-ContentPilot-Image-Remaining-Today, X-Request-ID");
+  headers.set("X-ContentPilot-Model", result.model ?? MODEL);
+  headers.set("X-ContentPilot-Plan", plan);
+  headers.set("X-ContentPilot-Remaining-Today", String(Math.max(0, PLAN_LIMITS[plan] - Number(reservation.used_today ?? 0))));
+  headers.set("X-ContentPilot-Image-Remaining-Today", String(Math.max(0, 1 - Number(imageReservation.used_today ?? 0))));
+  if (response.headers.get("x-request-id")) headers.set("X-Request-ID", response.headers.get("x-request-id")!);
+  return new Response(binary, { status: 200, headers });
 });
