@@ -46,7 +46,8 @@ Deno.serve(async (req: Request) => {
   let response: Response;
   try {
     response = await fetch(base + "/v2/" + encodeURIComponent(orderId) + "/status", {
-      headers: { "Authorization": "Basic " + btoa(serverKey + ":"), "Accept": "application/json" }
+      headers: { "Authorization": "Basic " + btoa(serverKey + ":"), "Accept": "application/json" },
+      signal: AbortSignal.timeout(10000)
     });
   } catch {
     return json({ error: "Could not reach Midtrans to verify this payment. Please try again." }, 502);
