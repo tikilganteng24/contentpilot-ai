@@ -213,13 +213,13 @@ if (!midtransWebhookFunction.includes('AbortSignal.timeout(10000)') ||
   throw new Error('Midtrans webhook and manual status sync must have bounded provider requests.');
 }
 if (html.includes('checkoutMarket') ||
-    html.includes("create-paypal-order") ||
-    html.includes("capture-paypal-order") ||
     !html.includes("create-midtrans-checkout") ||
-    !html.includes("International checkout is temporarily unavailable") ||
-    !html.includes("USD reference") ||
+    !html.includes("create-paypal-order") ||
+    !html.includes("capture-paypal-order") ||
+    !html.includes("Test PayPal Sandbox") ||
+    !html.includes("PayPal is connected in Sandbox for testing only") ||
     !html.includes("Final amount is recalculated securely at checkout")) {
-  throw new Error('Checkout UI must keep PayPal unavailable, show USD reference prices, and route paid plans only to Midtrans IDR.');
+  throw new Error('Checkout UI must retain Midtrans IDR and expose the PayPal Sandbox test flow without implying live PayPal checkout.');
 }
 if (!html.includes("const date=document.createElement('span');date.className='small';")) {
   throw new Error('Billing history must create its payment date element before rendering.');
