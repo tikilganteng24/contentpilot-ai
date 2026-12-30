@@ -9,11 +9,23 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
 
-const PLANS: Record<string, { amount: number; name: string }> = {
-  starter: { amount: 49000, name: "ContentPilot Starter - 30 days" },
-  pro: { amount: 99000, name: "ContentPilot Pro - 30 days" },
-  business: { amount: 199000, name: "ContentPilot Business - 30 days" },
+const PLANS: Record<string, { usdCents: number; name: string }> = {
+  starter: { usdCents: 399, name: "ContentPilot Starter - 30 days" },
+  pro: { usdCents: 999, name: "ContentPilot Pro - 30 days" },
+  business: { usdCents: 1999, name: "ContentPilot Business - 30 days" },
 };
+
+async function getUsdIdrRate(): Promise<number> {
+  const response = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR", {
+    signal: AbortSignal.timeout(8000),
+    headers: { "Accept": "application/json" },
+  });
+  if (!response.ok) throw new Error("Exchange-rate service unavailable");
+  const data = await response.json();
+  const rate = Number(data?.rates?.IDR);
+  if (!Number.isFinite(rate) || rate < 1000 || rate > 100000) throw new Error("Invalid USD/IDR exchange rate");
+  return rate;
+}
 
 function keyFromEnv(modern: string, legacy: string): string {
   const json = Deno.env.get(modern);
@@ -47,6 +59,10 @@ Deno.serve(async (req: Request) => {
   const plan = typeof body.plan === "string" ? body.plan.toLowerCase() : "";
   const selected = PLANS[plan];
   if (!selected) return reply({ error: "Choose Starter, Pro, or Business." }, 400);
+  let exchangeRate: number;
+  try { exchangeRate = await getUsdIdrRate(); }
+  catch { return reply({ error: "Live USD-to-IDR conversion is temporarily unavailable. Please try again later." }, 503); }
+  const amountIdr = Math.ceil((selected.usdCents / 100) * exchangeRate);
 
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
   const orderId = "CP-" + crypto.randomUUID();
@@ -54,8 +70,11 @@ Deno.serve(async (req: Request) => {
     user_id: auth.user.id,
     order_id: orderId,
     plan,
-    amount_idr: selected.amount,
+    amount_idr: amountIdr,
     currency: "IDR",
+    base_currency: "USD",
+    base_amount_minor: selected.usdCents,
+    exchange_rate: exchangeRate,
     status: "pending",
     expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
   }).select("id,order_id").single();
@@ -77,8 +96,8 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { "Authorization": "Basic " + basic, "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({
-        transaction_details: { order_id: orderId, gross_amount: selected.amount },
-        item_details: [{ id: plan, price: selected.amount, quantity: 1, name: selected.name }],
+        transaction_details: { order_id: orderId, gross_amount: amountIdr },
+        item_details: [{ id: plan, price: amountIdr, quantity: 1, name: selected.name }],
         customer_details: {
           email: auth.user.email ?? "",
           first_name: auth.user.user_metadata?.full_name ?? auth.user.email?.split("@")[0] ?? "ContentPilot User",
@@ -106,5 +125,5 @@ Deno.serve(async (req: Request) => {
   }).eq("id", payment.id);
   if (updateError) return reply({ error: "Checkout was created but could not be saved. Contact support before retrying." }, 500);
 
-  return reply({ order_id: orderId, checkout_url: result.redirect_url, plan, amount_idr: selected.amount });
+  return reply({ order_id: orderId, checkout_url: result.redirect_url, plan, base_currency: "USD", base_amount: selected.usdCents / 100, currency: "IDR", amount_idr: amountIdr, exchange_rate: exchangeRate });
 });
