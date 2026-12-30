@@ -6,6 +6,8 @@ const imageFunction = readFileSync(new URL('../supabase/functions/image-generato
 const imageQuotaMigration = readFileSync(new URL('../supabase/migrations/20261230045834_add_atomic_image_generation_reservations.sql', import.meta.url), 'utf8');
 const imageQuotaPolicyMigration = readFileSync(new URL('../supabase/migrations/20261230050307_add_explicit_image_reservation_deny_policy.sql', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+const aiChatFunction = readFileSync(new URL('../supabase/functions/ai-chat/index.ts', import.meta.url), 'utf8');
+const contentToolsFunction = readFileSync(new URL('../supabase/functions/ai-content-tools/index.ts', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 if (scripts.length === 0) throw new Error('No inline JavaScript block found in index.html');
 
@@ -88,6 +90,15 @@ if (!imageQuotaPolicyMigration.includes('using (false)') || !imageQuotaPolicyMig
 if (!/\[functions\.image-generator\]\s*verify_jwt\s*=\s*true/.test(supabaseConfig)) {
   throw new Error('Image Generator must require JWT verification.');
 }
+for (const [label, source] of [['AI chat', aiChatFunction], ['Content tools', contentToolsFunction]]) {
+  if (!source.includes('signal: AbortSignal.timeout(70_000)')) {
+    throw new Error(label + ' must have a server-side provider timeout.');
+  }
+  if (!source.includes('Your reserved request was released. Please try again.')) {
+    throw new Error(label + ' must release its quota reservation on provider timeout.');
+  }
+}
+
 const imageQuotaGuards = [
   ['Image reservation table has RLS enabled', 'alter table public.ai_image_generation_reservations enable row level security'],
   ['Image reservations are private to service role', 'revoke all on table public.ai_image_generation_reservations from public, anon, authenticated'],
