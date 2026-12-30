@@ -124,7 +124,8 @@ Deno.serve(async (req: Request) => {
   try {
     response = await fetch(reference instanceof File ? "https://api.openai.com/v1/images/edits" : "https://api.openai.com/v1/images/generations", {
       method: "POST", headers: { Authorization: `Bearer ${openaiKey}` }, body: upstream,
-      signal: AbortSignal.timeout(180_000),
+      // Keep below Supabase Free's 150-second wall-clock ceiling, with response/cleanup margin.
+      signal: AbortSignal.timeout(120_000),
     });
   } catch (error) {
     await release(admin, reservationId, userId);
