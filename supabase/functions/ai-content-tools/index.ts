@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Authorization": `Bearer ${openaiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "gpt-6-luna", input: [{ role: "system", content: system }, { role: "user", content: prompt }], max_output_tokens: 1400 }),
+      body: JSON.stringify({ model: "gpt-6-luna", input: [{ role: "system", content: system }, { role: "user", content: prompt }], max_output_tokens: feature === "repurpose" ? 2600 : 1400 }),
     });
   } catch {
     await release(admin, reservationId, userId);
