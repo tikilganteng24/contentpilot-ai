@@ -4,6 +4,7 @@ import { Script } from 'node:vm';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const imageFunction = readFileSync(new URL('../supabase/functions/image-generator/index.ts', import.meta.url), 'utf8');
 const imageQuotaMigration = readFileSync(new URL('../supabase/migrations/20261230045834_add_atomic_image_generation_reservations.sql', import.meta.url), 'utf8');
+const imageQuotaPolicyMigration = readFileSync(new URL('../supabase/migrations/20261230050307_add_explicit_image_reservation_deny_policy.sql', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 if (scripts.length === 0) throw new Error('No inline JavaScript block found in index.html');
@@ -68,6 +69,21 @@ const imageBackendGuards = [
 ];
 for (const [label, snippet] of imageBackendGuards) {
   if (!imageFunction.includes(snippet)) throw new Error('Image Generator backend guard is missing: ' + label);
+}
+const imageFeatureFlagIndex = imageFunction.indexOf('IMAGE_GENERATION_ENABLED") !== "true"');
+const imageOpenAIRequestIndex = imageFunction.indexOf('fetch(reference instanceof File ? "https://api.openai.com');
+const imageQuotaReservationIndex = imageFunction.indexOf('reserve_ai_image_generation');
+if (imageFeatureFlagIndex < 0 || imageOpenAIRequestIndex < 0 || imageFeatureFlagIndex > imageOpenAIRequestIndex) {
+  throw new Error('Image Generator must fail closed before any OpenAI image request.');
+}
+if (imageFeatureFlagIndex > imageQuotaReservationIndex) {
+  throw new Error('Image Generator must check spending approval before reserving a quota slot.');
+}
+if (supabaseConfig.includes('IMAGE_GENERATION_ENABLED')) {
+  throw new Error('Do not enable image generation through a committed configuration value.');
+}
+if (!imageQuotaPolicyMigration.includes('using (false)') || !imageQuotaPolicyMigration.includes('with check (false)')) {
+  throw new Error('Image reservation table must explicitly deny direct client access.');
 }
 if (!/\[functions\.image-generator\]\s*verify_jwt\s*=\s*true/.test(supabaseConfig)) {
   throw new Error('Image Generator must require JWT verification.');
