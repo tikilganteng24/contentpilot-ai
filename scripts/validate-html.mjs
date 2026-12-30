@@ -163,6 +163,7 @@ const checkoutGuards = [
   ['USD Business base price', 'business: { usdCents: 1999'],
   ['Current Frankfurter v2 pair endpoint', 'https://api.frankfurter.dev/v2/rate/usd/idr'],
   ['Exchange observation date validation', 'Invalid exchange-rate observation date'],
+  ['ISO date validation uses a digit pattern', '/^\\d{4}-\\d{2}-\\d{2}$/'],
   ['Gateway enablement is enforced server-side', 'from("payment_provider_settings")'],
   ['Only IDR-enabled Midtrans can create checkout', 'gateway.currency !== "IDR"'],
   ['Checkout amount is rounded to whole IDR', 'Math.ceil((selected.usdCents / 100) * fx.rate)'],
