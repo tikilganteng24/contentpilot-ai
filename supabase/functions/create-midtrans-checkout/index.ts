@@ -25,7 +25,7 @@ async function getUsdIdrRate(): Promise<{ rate: number; date: string }> {
   const rate = Number(data?.rate);
   const date = typeof data?.date === "string" ? data.date : "";
   if (!Number.isFinite(rate) || rate < 1000 || rate > 100000) throw new Error("Invalid USD/IDR exchange rate");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
     throw new Error("Invalid exchange-rate observation date");
   }
   return { rate, date };
