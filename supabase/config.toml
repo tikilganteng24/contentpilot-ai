@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.sync-midtrans-payment]
 verify_jwt = true
+
+[functions.image-generator]
+verify_jwt = true
