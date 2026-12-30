@@ -212,12 +212,17 @@ if (!midtransWebhookFunction.includes('AbortSignal.timeout(10000)') ||
     !syncPaymentFunction.includes('AbortSignal.timeout(10000)')) {
   throw new Error('Midtrans webhook and manual status sync must have bounded provider requests.');
 }
-if (!html.includes('id="checkoutMarket"') ||
-    !html.includes("create-paypal-order") ||
+if (html.includes('checkoutMarket') ||
+    html.includes("create-paypal-order") ||
+    html.includes("capture-paypal-order") ||
     !html.includes("create-midtrans-checkout") ||
-    !html.includes("updatePlanCurrency") ||
+    !html.includes("International checkout is temporarily unavailable") ||
+    !html.includes("USD reference") ||
     !html.includes("Final amount is recalculated securely at checkout")) {
-  throw new Error('Dual-currency pricing UI must route USD to PayPal and IDR to Midtrans, with an indicative FX disclosure.');
+  throw new Error('Checkout UI must keep PayPal unavailable, show USD reference prices, and route paid plans only to Midtrans IDR.');
+}
+if (!html.includes("const date=document.createElement('span');date.className='small';")) {
+  throw new Error('Billing history must create its payment date element before rendering.');
 }
 for (const [label, source, snippets] of [
   ['PayPal order creation', paypalCreateFunction, ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'intent:"CAPTURE"', 'currency:"USD"', 'payment_provider_settings']],
