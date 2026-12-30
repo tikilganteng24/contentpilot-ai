@@ -9,6 +9,10 @@ const imageFreeProviderMigration = readFileSync(new URL('../supabase/migrations/
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const aiChatFunction = readFileSync(new URL('../supabase/functions/ai-chat/index.ts', import.meta.url), 'utf8');
 const contentToolsFunction = readFileSync(new URL('../supabase/functions/ai-content-tools/index.ts', import.meta.url), 'utf8');
+const checkoutFunction = readFileSync(new URL('../supabase/functions/create-midtrans-checkout/index.ts', import.meta.url), 'utf8');
+const midtransWebhookFunction = readFileSync(new URL('../supabase/functions/midtrans-webhook/index.ts', import.meta.url), 'utf8');
+const usdPricingMigration = readFileSync(new URL('../supabase/migrations/20261230090904_add_usd_base_pricing_and_gateway_settings.sql', import.meta.url), 'utf8');
+const dynamicIdrMigration = readFileSync(new URL('../supabase/migrations/20261230091718_allow_dynamic_idr_checkout_amounts.sql', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 if (scripts.length === 0) throw new Error('No inline JavaScript block found in index.html');
 
@@ -149,6 +153,47 @@ const requiredSafetyGuards = [
 ];
 for (const [label, snippet] of requiredSafetyGuards) {
   if (!html.includes(snippet)) throw new Error('Required safety guard is missing: ' + label);
+}
+
+
+const checkoutGuards = [
+  ['USD Starter base price', 'starter: { usdCents: 399'],
+  ['USD Pro base price', 'pro: { usdCents: 999'],
+  ['USD Business base price', 'business: { usdCents: 1999'],
+  ['Current Frankfurter v2 pair endpoint', 'https://api.frankfurter.dev/v2/rate/usd/idr'],
+  ['Exchange observation date validation', 'Invalid exchange-rate observation date'],
+  ['Gateway enablement is enforced server-side', 'from("payment_provider_settings")'],
+  ['Only IDR-enabled Midtrans can create checkout', 'gateway.currency !== "IDR"'],
+  ['Checkout amount is rounded to whole IDR', 'Math.ceil((selected.usdCents / 100) * fx.rate)'],
+  ['FX rate observation date is stored', 'exchange_rate_date: fx.date'],
+  ['FX data source is stored', 'exchange_rate_source: "Frankfurter"'],
+  ['Midtrans Snap request has a timeout', 'AbortSignal.timeout(15000)'],
+];
+for (const [label, snippet] of checkoutGuards) {
+  if (!checkoutFunction.includes(snippet)) throw new Error('Payment checkout guard is missing: ' + label);
+}
+if (usdPricingMigration.includes('set base_currency =')) {
+  throw new Error('USD pricing migration must preserve legacy IDR history as unclassified base currency.');
+}
+if (!usdPricingMigration.includes("values ('midtrans', true, 'IDR'), ('paypal', false, 'USD')")) {
+  throw new Error('Payment providers must seed Midtrans enabled and PayPal disabled.');
+}
+for (const [label, snippet] of [
+  ['Remove fixed IDR amount constraint', 'drop constraint if exists payments_amount_idr_check'],
+  ['Remove fixed plan-to-IDR mapping', 'drop constraint if exists payments_plan_amount_check'],
+  ['Require a positive IDR settlement amount', 'check (amount_idr > 0)'],
+  ['Persist exchange rate observation date', 'add column if not exists exchange_rate_date date'],
+  ['Persist exchange rate source', 'add column if not exists exchange_rate_source text'],
+]) {
+  if (!dynamicIdrMigration.includes(snippet)) throw new Error('Dynamic IDR migration guard is missing: ' + label);
+}
+if (!midtransWebhookFunction.includes('sha512Hex(orderId + statusCode + grossAmount + signatureKey)') ||
+    !midtransWebhookFunction.includes('process_midtrans_notification') ||
+    !midtransWebhookFunction.includes('/v2/')) {
+  throw new Error('Midtrans webhook must validate its signature, re-check transaction status, and process idempotently.');
+}
+if (!html.includes('latest published USD/IDR reference rate') || !html.includes('PayPal is not available yet')) {
+  throw new Error('Pricing UI must disclose the reference FX rate and PayPal availability accurately.');
 }
 
 console.log('Validated ' + scripts.length + ' inline script block(s), ' + ids.length + ' unique IDs, and required chat/dashboard elements.');
