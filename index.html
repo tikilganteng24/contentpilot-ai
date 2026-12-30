@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="Create captions, content ideas, video scripts, hashtags and translations with ContentPilot AI.">
+<meta name="description" content="Create captions, content ideas, video scripts, hashtags, translations and AI images with ContentPilot AI.">
 <meta name="theme-color" content="#0b1020">
 <title>ContentPilot AI</title>
 <style>
@@ -33,6 +33,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}.badge{d
 button:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+#imageResult img{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;border-radius:10px;margin:8px auto}#imageReferencePreview{margin-top:8px;overflow-wrap:anywhere}
 </style>
 <style>
 .dashboard-billing{margin-top:22px;padding-top:18px;border-top:1px solid #34415c}
@@ -47,7 +48,7 @@ button:focus:not(:focus-visible){outline:none}
 <body>
 <header><div class="brand">Content<span>Pilot</span> AI 🚀</div><p>Your creative partner for better content.</p></header>
 <main class="container">
-<div class="hero"><span class="badge">CREATOR STUDIO</span><h1>Create smarter.<br><span>Grow faster.</span></h1><p>One simple workspace for captions, content ideas, video scripts, hashtags and planning.</p></div>
+<div class="hero"><span class="badge">CREATOR STUDIO</span><h1>Create smarter.<br><span>Grow faster.</span></h1><p>One creative workspace for content, planning and AI-generated visuals.</p></div>
 <div class="card auth-card" id="authCard"><h2>Welcome to ContentPilot AI 🔐</h2><p class="small">Sign in with Google or GitHub to save your work and use AI tools. Email sign-in is also available.</p><div class="auth-row"><button id="googleSignIn" type="button" class="secondary">Continue with Google</button><button id="githubSignIn" type="button" class="secondary">Continue with GitHub</button></div><label for="emailSignIn">Email address</label><input id="emailSignIn" type="email" autocomplete="email" placeholder="you@example.com"><button id="emailSignInButton" class="full" type="button">Email me a sign-in link</button><button id="githubSignOut" class="secondary full" type="button" hidden>Sign out</button><p class="auth-status" id="authStatus">Checking sign-in status...</p></div>
 <div class="tabs">
 <button class="tab" onclick="showTab('dashboard',this)">📊 Dashboard</button><button class="tab active" onclick="showTab('caption',this)">✍️ Caption</button><button class="tab" onclick="showTab('ideas',this)">💡 Ideas</button>
@@ -161,6 +162,28 @@ function makeIdeas(){const niche=document.getElementById('ideaNiche').value.trim
 function makeScript(){const topic=document.getElementById('scriptTopic').value.trim(),duration=document.getElementById('scriptDuration').value,style=document.getElementById('scriptStyle').value,button=document.querySelector('#script button[onclick="makeScript()"]');if(!topic){alert('Enter a video topic first.');document.getElementById('scriptTopic').focus();return;}generateContentTool('script',`Write a ready-to-record short video script about: ${topic}\nDuration: ${duration}. Style: ${style}. Include a compelling opening hook, clear scene/dialogue progression, and a memorable ending.`,'scriptResult',button);}
 function makeHashtags(){const topic=document.getElementById('hashTopic').value.trim(),button=document.querySelector('#hashtags button[onclick="makeHashtags()"]');if(!topic){alert('Enter a content topic first.');document.getElementById('hashTopic').focus();return;}generateContentTool('hashtags',`Create a relevant hashtag set for this content topic: ${topic}. Provide 3 niche-specific, 5 topic-related, and 3 broader discovery hashtags. Avoid irrelevant or spammy tags. Return hashtags only, grouped by category.`,'hashResult',button);}
 
+const imageReferenceInput=document.getElementById('imageReference');
+const imageReferencePreview=document.getElementById('imageReferencePreview');
+let imageReferencePreviewUrl=null;
+imageReferenceInput.addEventListener('change',()=>{
+  const file=imageReferenceInput.files&&imageReferenceInput.files[0];
+  if(imageReferencePreviewUrl){URL.revokeObjectURL(imageReferencePreviewUrl);imageReferencePreviewUrl=null;}
+  imageReferencePreview.replaceChildren();
+  if(!file){imageReferencePreview.textContent='No reference image selected.';return;}
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024){
+    imageReferenceInput.value='';
+    imageReferencePreview.textContent='Choose a PNG, JPEG, or WebP image smaller than 8 MB.';
+    return;
+  }
+  imageReferencePreviewUrl=URL.createObjectURL(file);
+  const preview=document.createElement('img');
+  preview.src=imageReferencePreviewUrl;
+  preview.alt='Selected reference image preview';
+  preview.style.cssText='display:block;max-width:100%;max-height:180px;border-radius:9px;margin-top:8px';
+  const caption=document.createElement('span');
+  caption.textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB';
+  imageReferencePreview.append(preview,caption);
+});
 function translateText(){const input=document.getElementById('translateInput').value.trim();if(!input)return alert('Enter some text first.');const source=document.getElementById('translateSource').value;const target=document.getElementById('translateTarget').value;if(source===target)return alert('Choose two different languages.');const prompt=(source==='Auto-detect'?'Detect the source language automatically and translate':'Translate from '+source)+' into '+target+'. Preserve the original meaning, tone, names, punctuation, paragraph breaks, and formatting. Use natural, fluent language appropriate for native speakers. Do not summarize, explain, or add information. Return only the translation.\n\nTEXT TO TRANSLATE:\n'+input;generateContentTool('translate',prompt,'translateResult',document.querySelector('#translate button.full'));}
 function copyResult(id){const box=document.getElementById(id);let text=box.dataset.generatedText||box.textContent;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Please select and copy manually.'));else alert('Please select and copy manually.');}
 function getCalendar(){try{const saved=JSON.parse(localStorage.getItem('cp_calendar')||'[]');return Array.isArray(saved)?saved.filter(item=>item&&typeof item.title==='string'&&typeof item.date==='string'):[];}catch(e){return [];}}
