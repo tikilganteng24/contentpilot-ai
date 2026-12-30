@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
  const {data:settings,error:settingsError}=await admin.from("payment_provider_settings").select("enabled,currency").eq("provider","paypal").maybeSingle();
  if(settingsError||!settings)return reply({error:"PayPal configuration is unavailable."},503);
  if(!settings.enabled||settings.currency!=="USD")return reply({error:"International USD checkout is not enabled yet."},503);
- const sandbox=Deno.env.get("PAYPAL_IS_SANDBOX")!=="false";
+ const sandbox=true; // Keep all checkout and webhook traffic in Sandbox until explicitly promoted to Live.
  const base=sandbox?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com";
  const localOrder="CP-"+crypto.randomUUID(),amount=(selected.cents/100).toFixed(2);
  const {data:payment,error:insertError}=await admin.from("payments").insert({
