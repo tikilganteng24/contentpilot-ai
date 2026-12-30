@@ -5,6 +5,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const imageFunction = readFileSync(new URL('../supabase/functions/image-generator/index.ts', import.meta.url), 'utf8');
 const imageQuotaMigration = readFileSync(new URL('../supabase/migrations/20261230045834_add_atomic_image_generation_reservations.sql', import.meta.url), 'utf8');
 const imageQuotaPolicyMigration = readFileSync(new URL('../supabase/migrations/20261230050307_add_explicit_image_reservation_deny_policy.sql', import.meta.url), 'utf8');
+const imageFreeProviderMigration = readFileSync(new URL('../supabase/migrations/20261230110000_enable_free_pollinations_image_generation.sql', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const aiChatFunction = readFileSync(new URL('../supabase/functions/ai-chat/index.ts', import.meta.url), 'utf8');
 const contentToolsFunction = readFileSync(new URL('../supabase/functions/ai-content-tools/index.ts', import.meta.url), 'utf8');
@@ -41,10 +42,14 @@ for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 
 }
 
 const imageGeneratorGuards = [
-  ['Image reference size guard', 'file.size>8*1024*1024'],
-  ['Image reference MIME allowlist', "!['image/png','image/jpeg','image/webp'].includes(file.type)"],
-  ['Image generation remains disabled pending cost approval', 'id="generateImageButton" type="button" onclick="generateImage()" disabled'],
+  ['Five free images per signed-in account each Jakarta day', '5 images per signed-in account per Jakarta day'],
+  ['Free provider and watermark disclosed', 'Pollinations'],
+  ['Provider privacy warning', 'Your prompt is sent to Pollinations'],
+  ['Image button requires a signed-in session', 'id="generateImageButton" type="button" onclick="generateImage()" disabled'],
 ];
+if (html.includes('id="imageReference"') || html.includes('id="imageQuality"')) {
+  throw new Error('Unsupported reference-image or quality controls must not be presented for the free model.');
+}
 for (const [label, snippet] of imageGeneratorGuards) {
   if (!html.includes(snippet)) throw new Error('Image Generator guard is missing: ' + label);
 }
@@ -52,41 +57,38 @@ const imageFrontendGuards = [
   ['Image generation click handler', 'onclick="generateImage()"'],
   ['Image generator request function', 'async function generateImage()'],
   ['Image binary response handling', 'const blob=await response.blob()'],
-  ['Image download control', "download.textContent='Download PNG'"],
+  ['Image download control', "download.textContent='Download Image'"],
   ['Image generation account-switch cancellation', 'imageGenerationEpoch++'],
+  ['JSON request to free image backend', 'body:JSON.stringify({'],
+  ['Daily allowance displayed after generation', 'of 5 free images remaining today.'],
 ];
 for (const [label, snippet] of imageFrontendGuards) {
   if (!html.includes(snippet)) throw new Error('Image Generator frontend guard is missing: ' + label);
 }
 
 if (!imageFunction.includes('error.name === "TimeoutError"') ||
-    !imageFunction.includes('releaseImage(admin, imageReservationId, userId)')) {
-  throw new Error('Image Generator must release both reservations when the provider times out.');
+    !imageFunction.includes('release_ai_image_generation')) {
+  throw new Error('Free Image Generator must restore a daily reservation when the provider times out.');
 }
 const imageBackendGuards = [
-  ['Server-side image feature flag defaults off', 'Deno.env.get("IMAGE_GENERATION_ENABLED") !== "true"'],
-  ['One image per user per day reservation', 'reserve_ai_image_generation'],
-  ['Atomic image and shared quota completion', 'complete_ai_image_generation'],
-  ['Daily image reservation release on errors', 'releaseImage(admin, imageReservationId, userId)'],
-  ['Privacy-preserving image safety identifier', 'upstream.append("safety_identifier", await safetyIdentifier(userId))'],
-  ['Low complexity latency guard', 'upstream.append("complexity", "low")'],
-  ['Supabase free-plan provider timeout', 'AbortSignal.timeout(120_000)'],
-  ['Binary image response', 'return new Response(binary, { status: 200, headers })'],
+  ['Five-image daily quota enforcement', 'reserve_ai_image_generation'],
+  ['Shared provider cooldown reservation', 'reserve_pollinations_image_slot'],
+  ['Atomic zero-cost image usage tracking', 'complete_free_ai_image_generation'],
+  ['No-key Pollinations image endpoint', 'https://image.pollinations.ai/prompt/'],
+  ['Provider timeout stays under Edge Function ceiling', 'AbortSignal.timeout(115_000)'],
+  ['Binary image response', 'return new Response(imageBytes, { status: 200, headers })'],
+  ['Free daily limit constant', 'FREE_IMAGE_DAILY_LIMIT = 5'],
 ];
 for (const [label, snippet] of imageBackendGuards) {
   if (!imageFunction.includes(snippet)) throw new Error('Image Generator backend guard is missing: ' + label);
 }
-const imageFeatureFlagIndex = imageFunction.indexOf('IMAGE_GENERATION_ENABLED") !== "true"');
-const imageOpenAIRequestIndex = imageFunction.indexOf('fetch(reference instanceof File ? "https://api.openai.com');
-const imageQuotaReservationIndex = imageFunction.indexOf('reserve_ai_image_generation');
-if (imageFeatureFlagIndex < 0 || imageOpenAIRequestIndex < 0 || imageFeatureFlagIndex > imageOpenAIRequestIndex) {
-  throw new Error('Image Generator must fail closed before any OpenAI image request.');
+if (imageFunction.includes('IMAGE_GENERATION_ENABLED') ||
+    imageFunction.includes('OPENAI_API_KEY') ||
+    imageFunction.includes('api.openai.com')) {
+  throw new Error('The zero-cost image provider must not depend on paid OpenAI image API credentials.');
 }
-if (imageFeatureFlagIndex > imageQuotaReservationIndex) {
-  throw new Error('Image Generator must check spending approval before reserving a quota slot.');
-}
-if (supabaseConfig.includes('IMAGE_GENERATION_ENABLED')) {
-  throw new Error('Do not enable image generation through a committed configuration value.');
+if (!imageFunction.includes('image.pollinations.ai') || imageFunction.includes('gen.pollinations.ai')) {
+  throw new Error('The free image route must use the documented no-key Pollinations Classic endpoint.');
 }
 if (!imageQuotaPolicyMigration.includes('using (false)') || !imageQuotaPolicyMigration.includes('with check (false)')) {
   throw new Error('Image reservation table must explicitly deny direct client access.');
@@ -118,11 +120,15 @@ for (const [label, source] of [['AI chat', aiChatFunction], ['Content tools', co
 const imageQuotaGuards = [
   ['Image reservation table has RLS enabled', 'alter table public.ai_image_generation_reservations enable row level security'],
   ['Image reservations are private to service role', 'revoke all on table public.ai_image_generation_reservations from public, anon, authenticated'],
-  ['Atomic one-image daily ceiling', 'if v_used >= 1 then'],
-  ['Atomic usage event completion', "values (\n    p_user_id, 'ai_content', p_model, p_input_tokens, p_output_tokens, p_estimated_cost_usd\n  )"],
+  ['Five images per user per day', 'if v_used >= 5 then'],
+  ['Provider request cooldown is 45 seconds', "v_now + interval '45 seconds'"],
+  ['Provider cooldown table has RLS', 'alter table public.ai_image_provider_rate_limits enable row level security'],
+  ['Free image usage recorded with zero cost', "p_user_id, 'ai_image_generation', p_model, 0, 0, 0"],
 ];
 for (const [label, snippet] of imageQuotaGuards) {
-  if (!imageQuotaMigration.includes(snippet)) throw new Error('Image quota migration guard is missing: ' + label);
+  if (!imageQuotaMigration.includes(snippet) && !imageFreeProviderMigration.includes(snippet)) {
+    throw new Error('Image quota migration guard is missing: ' + label);
+  }
 }
 
 const requiredSafetyGuards = [
