@@ -13,7 +13,7 @@ const ids = [...html.matchAll(/\bid=["']([^"']+)["']/gi)].map((match) => match[1
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
 
-const requiredIds = ['chatMessages', 'chatHistoryList', 'chatInput', 'sendChatButton', 'dashboardStatus', 'dashboardProgressBar'];
+const requiredIds = ['chatMessages', 'chatHistoryList', 'chatInput', 'sendChatButton', 'dashboardStatus', 'dashboardProgressBar', 'imagePrompt', 'imageMode', 'imageAspect', 'imageStyle', 'imageQuality', 'imageReference', 'generateImageButton', 'imageGeneratorStatus', 'imageResult'];
 for (const id of requiredIds) {
   if (!ids.includes(id)) throw new Error('Required interface element is missing: #' + id);
 }
@@ -27,7 +27,7 @@ for (const [index, match] of labels.entries()) {
 }
 
 const divTags = [...html.matchAll(/<div\b([^>]*)>/gi)];
-for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 'translateResult']) {
+for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 'translateResult', 'imageResult']) {
   const resultElement = divTags.find((match) => new RegExp('\\bid=["\\x27]' + id + '["\\x27]').test(match[1]));
   if (!resultElement || !/\baria-live=["']polite["']/.test(resultElement[1])) {
     throw new Error('Generated result #' + id + ' must announce updates to assistive technology.');
