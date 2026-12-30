@@ -55,12 +55,14 @@ Deno.serve(async (req: Request) => {
   const tx = await response.json().catch(() => ({}));
   if (!response.ok || tx.order_id !== orderId) return json({ error: "Midtrans could not verify this order. It may have expired or not completed." }, 400);
   if (!tx.transaction_status) return json({ error: "Midtrans did not return a transaction status." }, 400);
-  if (tx.currency && String(tx.currency).toUpperCase() !== "IDR") return json({ error: "Payment currency does not match this IDR order." }, 400);
+  if (String(tx.currency ?? "").toUpperCase() !== "IDR") return json({ error: "Payment currency does not match this IDR order." }, 400);
   const verifiedAmount = Number(tx.gross_amount);
-  if (!Number.isFinite(verifiedAmount) || Math.round(verifiedAmount) !== payment.amount_idr) return json({ error: "Payment amount does not match this plan." }, 400);
+  if (!Number.isSafeInteger(verifiedAmount) || !Number.isSafeInteger(payment.amount_idr) || verifiedAmount !== payment.amount_idr) return json({ error: "Payment amount does not match this plan." }, 400);
 
   const txStatus = String(tx.transaction_status ?? "");
   const fraud = String(tx.fraud_status ?? "accept");
+  const refundAmount = tx.refund_amount == null ? null : Number(tx.refund_amount);
+  if (refundAmount !== null && (!Number.isSafeInteger(refundAmount) || refundAmount < 0)) return json({ error: "Midtrans returned an invalid refund amount." }, 400);
   const eventKey = [orderId, txStatus, String(tx.transaction_id ?? ""), fraud, String(tx.refund_amount ?? ""), "manual-sync"].join(":");
   const { data: processed, error: processError } = await admin.rpc("process_midtrans_notification", {
     p_order_id: orderId,
@@ -68,7 +70,8 @@ Deno.serve(async (req: Request) => {
     p_transaction_status: txStatus,
     p_transaction_id: tx.transaction_id ? String(tx.transaction_id) : null,
     p_payment_type: tx.payment_type ? String(tx.payment_type) : null,
-    p_fraud_status: fraud
+    p_fraud_status: fraud,
+    p_refund_amount: refundAmount
   });
   if (processError) return json({ error: "Verified payment could not be applied. Please contact support." }, 500);
   return json({ ok: true, status: txStatus, processed: processed === true, message: txStatus === "settlement" || txStatus === "capture" ? "Payment verified. Your subscription status is synchronized." : "Midtrans reports this payment as " + txStatus + "." });
