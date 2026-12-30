@@ -55,6 +55,7 @@ Deno.serve(async (req: Request) => {
   try {
     statusResponse = await fetch(statusBase + "/v2/" + encodeURIComponent(orderId) + "/status", {
       headers: { "Authorization": "Basic " + btoa(serverKey + ":"), "Accept": "application/json" },
+      signal: AbortSignal.timeout(10000),
     });
   } catch {
     return responseJson({ error: "Could not verify transaction status with Midtrans." }, 503);
