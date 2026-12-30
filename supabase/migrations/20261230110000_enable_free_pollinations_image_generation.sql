@@ -96,7 +96,7 @@ begin
   if v_next_allowed_at > v_now then
     return query
       select false,
-             greatest(1, pg_catalog.ceil(pg_catalog.extract(epoch from (v_next_allowed_at - v_now)))::integer);
+             greatest(1, pg_catalog.ceil(extract(epoch from (v_next_allowed_at - v_now)))::integer);
     return;
   end if;
 
