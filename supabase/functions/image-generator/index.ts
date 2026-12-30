@@ -36,6 +36,10 @@ async function release(admin: ReturnType<typeof createClient>, id: string, userI
   const { error } = await admin.rpc("release_ai_chat_reservation", { p_reservation_id: id, p_user_id: userId });
   if (error) console.error("Image reservation release failed", error.message);
 }
+async function releaseImage(admin: ReturnType<typeof createClient>, id: string, userId: string) {
+  const { error } = await admin.rpc("release_ai_image_generation", { p_reservation_id: id, p_user_id: userId });
+  if (error) console.error("Daily image reservation release failed", error.message);
+}
 function modeGuidance(mode: string): string {
   const guidance: Record<string, string> = {
     anime: "Create polished anime or manga artwork with intentional character design and coherent visual storytelling.",
@@ -65,6 +69,9 @@ function styleGuidance(style: string): string {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (Deno.env.get("IMAGE_GENERATION_ENABLED") !== "true") return json({ error: "Image generation is locked until the project spending limit is approved." }, 503);
+  const contentLength = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > 10 * 1024 * 1024) return json({ error: "The image request is too large. Keep the reference image under 8 MB." }, 413);
   const url = Deno.env.get("SUPABASE_URL") ?? "";
   const anon = keyFromEnv("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
   const service = keyFromEnv("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
@@ -101,12 +108,21 @@ Deno.serve(async (req: Request) => {
   const { data: reconciledPlan, error: reconcileError } = await admin.rpc("reconcile_user_subscription", { p_user_id: userId });
   if (reconcileError) { console.error("Image subscription check failed", reconcileError.message); return json({ error: "Could not verify your plan. Please try again." }, 503); }
   const plan = typeof reconciledPlan === "string" && Object.hasOwn(PLAN_LIMITS, reconciledPlan) ? reconciledPlan : "free";
-  const { data: reservations, error: reserveError } = await admin.rpc("reserve_ai_chat_message", {
-    p_user_id: userId, p_usage_date: jakartaDate(), p_daily_limit: PLAN_LIMITS[plan],
+  const usageDate = jakartaDate();
+  const { data: imageReservations, error: imageReserveError } = await admin.rpc("reserve_ai_image_generation", {
+    p_user_id: userId, p_usage_date: usageDate,
   });
-  if (reserveError) return json({ error: "Could not reserve your daily AI allowance. Try again." }, 503);
+  if (imageReserveError) { console.error("Daily image reservation failed", imageReserveError.message); return json({ error: "Could not reserve your daily image allowance. Try again." }, 503); }
+  const imageReservation = Array.isArray(imageReservations) ? imageReservations[0] : null;
+  if (!imageReservation?.allowed) return json({ error: "You've reached your one-image daily limit. Try again tomorrow.", image_remaining_today: 0 }, 429);
+  const imageReservationId = String(imageReservation.reservation_id);
+
+  const { data: reservations, error: reserveError } = await admin.rpc("reserve_ai_chat_message", {
+    p_user_id: userId, p_usage_date: usageDate, p_daily_limit: PLAN_LIMITS[plan],
+  });
+  if (reserveError) { await releaseImage(admin, imageReservationId, userId); return json({ error: "Could not reserve your daily AI allowance. Try again." }, 503); }
   const reservation = Array.isArray(reservations) ? reservations[0] : null;
-  if (!reservation?.allowed) return json({ error: "You've reached today's shared AI request limit.", remaining_today: 0 }, 429);
+  if (!reservation?.allowed) { await releaseImage(admin, imageReservationId, userId); return json({ error: "You've reached today's shared AI request limit.", remaining_today: 0 }, 429); }
   const reservationId = String(reservation.reservation_id);
 
   const composedPrompt = [modeGuidance(mode), styleGuidance(style), prompt,
@@ -119,6 +135,8 @@ Deno.serve(async (req: Request) => {
   upstream.append("quality", quality);
   upstream.append("output_format", "png");
   upstream.append("n", "1");
+  upstream.append("complexity", "low");
+  upstream.append("safety_identifier", await safetyIdentifier(userId));
   if (reference instanceof File) upstream.append("image", reference, reference.name || "reference-image");
   let response: Response;
   try {
@@ -128,20 +146,23 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(120_000),
     });
   } catch (error) {
-    await release(admin, reservationId, userId);
+    await Promise.all([release(admin, reservationId, userId), releaseImage(admin, imageReservationId, userId)]);
     console.error("Image provider connection failed", error);
     return json({ error: "The image provider could not be reached. Your reserved request was released." }, 502);
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    await release(admin, reservationId, userId);
-    console.error("Image provider rejected request", response.status, result?.error?.code ?? "unknown");
+    await Promise.all([release(admin, reservationId, userId), releaseImage(admin, imageReservationId, userId)]);
+    const providerCode = result?.error?.code ?? "unknown";
+    const providerRequestId = response.headers.get("x-request-id");
+    console.error("Image provider rejected request", response.status, providerCode, providerRequestId);
+    if (providerCode === "moderation_blocked") return json({ error: "This prompt or reference image was blocked by the image safety checks. Revise it and try again." }, 400);
     const status = response.status === 429 ? 429 : response.status === 401 || response.status === 403 ? 503 : 502;
-    return json({ error: status === 429 ? "The image provider is busy or rate-limited. Please try again later." : "Image generation is not available yet. Check API organization verification and image model access." }, status);
+    return json({ error: status === 429 ? "The image provider is busy or rate-limited. Please try again later." : "Image generation is not available yet. Check API organization verification and image model access.", request_id: providerRequestId }, status);
   }
   const image = Array.isArray(result.data) ? result.data[0]?.b64_json : null;
   if (typeof image !== "string" || !image) {
-    await release(admin, reservationId, userId);
+    await Promise.all([release(admin, reservationId, userId), releaseImage(admin, imageReservationId, userId)]);
     return json({ error: "The image provider returned no image. Your reserved request was released." }, 502);
   }
 
@@ -150,17 +171,19 @@ Deno.serve(async (req: Request) => {
   // Use the higher image-input rate for every input token so reference-image requests are never undercounted.
   // This is intentionally conservative for text-only prompts; exact line-item reconciliation can replace it later.
   const cost = Math.max(0, (inputTokens * 8 + outputTokens * 30) / 1_000_000);
-  const { data: completed, error: completionError } = await admin.rpc("complete_ai_chat_reservation", {
-    p_reservation_id: reservationId, p_user_id: userId, p_model: MODEL,
-    p_input_tokens: inputTokens, p_output_tokens: outputTokens, p_estimated_cost_usd: cost, p_feature: "ai_content",
+  const { data: completed, error: completionError } = await admin.rpc("complete_ai_image_generation", {
+    p_image_reservation_id: imageReservationId, p_chat_reservation_id: reservationId,
+    p_user_id: userId, p_model: MODEL, p_input_tokens: inputTokens,
+    p_output_tokens: outputTokens, p_estimated_cost_usd: cost,
   });
   if (completionError || completed !== true) {
-    await release(admin, reservationId, userId);
-    console.error("Image usage finalization failed", completionError?.message ?? "not completed");
-    return json({ error: "The image was generated, but usage tracking failed. Please contact support before retrying." }, 503);
+    console.error("Atomic image usage finalization failed", completionError?.message ?? "not completed", response.headers.get("x-request-id"));
+    return json({ error: "The image was generated, but usage tracking failed. Please contact support before retrying.", request_id: response.headers.get("x-request-id") }, 503);
   }
   return json({
     image, mime_type: "image/png", model: result.model ?? MODEL, plan,
     remaining_today: Math.max(0, PLAN_LIMITS[plan] - Number(reservation.used_today ?? 0)),
+    image_remaining_today: Math.max(0, 1 - Number(imageReservation.used_today ?? 0)),
+    request_id: response.headers.get("x-request-id"),
   });
 });
