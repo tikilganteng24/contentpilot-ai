@@ -34,7 +34,15 @@ for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 
   }
 }
 
-const imageGeneratorGuards = [\n  ['Image reference size guard', 'file.size>8*1024*1024'],\n  ['Image reference MIME allowlist', "!['image/png','image/jpeg','image/webp'].includes(file.type)"],\n  ['Image generation remains disabled pending cost approval', 'id="generateImageButton" type="button" disabled'],\n];\nfor (const [label, snippet] of imageGeneratorGuards) {\n  if (!html.includes(snippet)) throw new Error('Image Generator guard is missing: ' + label);\n}\n\nconst requiredSafetyGuards = [
+const imageGeneratorGuards = [
+  ['Image reference size guard', 'file.size>8*1024*1024'],
+  ['Image reference MIME allowlist', "!['image/png','image/jpeg','image/webp'].includes(file.type)"],
+  ['Image generation remains disabled pending cost approval', 'id="generateImageButton" type="button" disabled'],
+];
+for (const [label, snippet] of imageGeneratorGuards) {
+  if (!html.includes(snippet)) throw new Error('Image Generator guard is missing: ' + label);
+}
+const requiredSafetyGuards = [
   ['Content tool session epoch', 'if(requestEpoch!==contentToolEpoch)return;'],
   ['Content tool active account guard', 'chatUserId!==requestUserId'],
   ['Latest chat stale-request guard', 'if(token!==chatLoadToken)return;if(!session)'],
