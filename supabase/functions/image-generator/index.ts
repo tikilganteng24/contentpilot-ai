@@ -146,7 +146,9 @@ Deno.serve(async (req: Request) => {
 
   const inputTokens = safeInt(result.usage?.input_tokens);
   const outputTokens = safeInt(result.usage?.output_tokens);
-  const cost = Math.max(0, (inputTokens * 5 + outputTokens * 30) / 1_000_000);
+  // Use the higher image-input rate for every input token so reference-image requests are never undercounted.
+  // This is intentionally conservative for text-only prompts; exact line-item reconciliation can replace it later.
+  const cost = Math.max(0, (inputTokens * 8 + outputTokens * 30) / 1_000_000);
   const { data: completed, error: completionError } = await admin.rpc("complete_ai_chat_reservation", {
     p_reservation_id: reservationId, p_user_id: userId, p_model: MODEL,
     p_input_tokens: inputTokens, p_output_tokens: outputTokens, p_estimated_cost_usd: cost, p_feature: "ai_content",
