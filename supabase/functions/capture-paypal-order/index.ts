@@ -19,7 +19,7 @@ Deno.serve(async(req:Request)=>{
  if(paymentError||!payment||!payment.provider_order_id)return reply({error:"PayPal order not found for your account."},404);
  if(payment.status==="paid")return reply({ok:true,status:"COMPLETED",message:"Payment is already recorded."});
  if(payment.status!=="pending"||payment.currency!=="USD"||payment.amount_currency!=="USD")return reply({error:"This PayPal order is not payable."},409);
- const sandbox=Deno.env.get("PAYPAL_IS_SANDBOX")!=="false",base=sandbox?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com";
+ const sandbox=true,base=sandbox?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com";
  try{
   const access=await getToken(base,id,secret);
   const response=await fetch(base+"/v2/checkout/orders/"+encodeURIComponent(payment.provider_order_id)+"/capture",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json","PayPal-Request-Id":localOrder+"-capture","Prefer":"return=representation"},body:"{}",signal:AbortSignal.timeout(15000)});
