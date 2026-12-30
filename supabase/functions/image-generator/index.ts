@@ -24,6 +24,10 @@ function jakartaDate(): string {
   const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
+async function safetyIdentifier(userId: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(userId));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 function safeInt(value: unknown): number {
   const n = Number(value ?? 0);
   return Number.isFinite(n) ? Math.max(0, Math.min(2_000_000_000, Math.floor(n))) : 0;
@@ -153,7 +157,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The image was generated, but usage tracking failed. Please contact support before retrying." }, 503);
   }
   return json({
-    image, mime_type: "image/png", model: MODEL, plan,
+    image, mime_type: "image/png", model: result.model ?? MODEL, plan,
     remaining_today: Math.max(0, PLAN_LIMITS[plan] - Number(reservation.used_today ?? 0)),
   });
 });
