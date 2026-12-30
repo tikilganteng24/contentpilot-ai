@@ -67,13 +67,13 @@ Deno.serve(async (req: Request) => {
   if (!verified.transaction_status) {
     return responseJson({ error: "Midtrans did not return a transaction status." }, 400);
   }
-  if (verified.currency && String(verified.currency).toUpperCase() !== "IDR") {
+  if (String(verified.currency ?? "").toUpperCase() !== "IDR") {
     return responseJson({ error: "Payment currency does not match this IDR order." }, 400);
   }
 
   const urlAmount = Number(grossAmount);
   const verifiedAmount = Number(verified.gross_amount);
-  if (!Number.isFinite(urlAmount) || !Number.isFinite(verifiedAmount) || Math.abs(urlAmount - verifiedAmount) > 0.001) {
+  if (!Number.isSafeInteger(urlAmount) || !Number.isSafeInteger(verifiedAmount) || urlAmount !== verifiedAmount) {
     return responseJson({ error: "Payment amount mismatch." }, 400);
   }
 
@@ -84,12 +84,16 @@ Deno.serve(async (req: Request) => {
     .eq("order_id", orderId)
     .maybeSingle();
   if (paymentError || !payment) return responseJson({ error: "Payment order not found." }, 404);
-  if (Math.round(verifiedAmount) !== payment.amount_idr) return responseJson({ error: "Payment does not match the expected plan price." }, 400);
+  if (!Number.isSafeInteger(payment.amount_idr) || verifiedAmount !== payment.amount_idr) return responseJson({ error: "Payment does not match the expected plan price." }, 400);
 
   const txStatus = String(verified.transaction_status ?? "");
   const fraudStatus = String(verified.fraud_status ?? "accept");
   const txId = String(verified.transaction_id ?? "");
   const paymentType = String(verified.payment_type ?? "");
+  const refundAmount = verified.refund_amount == null ? null : Number(verified.refund_amount);
+  if (refundAmount !== null && (!Number.isSafeInteger(refundAmount) || refundAmount < 0)) {
+    return responseJson({ error: "Midtrans returned an invalid refund amount." }, 400);
+  }
   const eventKey = [orderId, txStatus, txId, fraudStatus, String(verified.refund_amount ?? "")].join(":");
 
   const { data: processed, error: processError } = await admin.rpc("process_midtrans_notification", {
@@ -99,6 +103,7 @@ Deno.serve(async (req: Request) => {
     p_transaction_id: txId || null,
     p_payment_type: paymentType || null,
     p_fraud_status: fraudStatus,
+    p_refund_amount: refundAmount,
   });
   if (processError) {
     console.error("Midtrans notification processing failed", processError.message);
