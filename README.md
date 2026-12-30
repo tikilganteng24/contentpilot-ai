@@ -32,7 +32,7 @@ The Content Repurposer is part of `ai-content-tools` and uses the same daily all
 
 The Image Generator uses the `image-generator` Edge Function and supports text prompts and optional PNG/JPEG/WebP references.
 
-**Image generation is intentionally disabled by default.** The server rejects requests unless the Supabase Edge Function environment contains `IMAGE_GENERATION_ENABLED=true`. Do not set this variable or enable the frontend control until an explicit API spending budget, provider access, and operating limits have been approved. API usage is billed separately from a ChatGPT subscription.
+**Image generation currently uses the free Pollinations image endpoint.** It is limited to five generations per signed-in user per Jakarta calendar day and a shared 45-second provider cooldown. The provider may add a watermark, and prompts are sent to Pollinations. This is not a paid OpenAI image integration; provider availability, privacy terms, and output quality may vary. Do not add a paid image provider or enable paid API spending without an explicit budget and approval.
 
 The server-side quota currently allows at most one image-generation reservation per user per Jakarta calendar day, in addition to the account's shared AI allowance. It uses atomic reservation completion and records usage in the existing ledger. This request ceiling is a safety layer, not a substitute for a dollar-denominated provider spending limit.
 
