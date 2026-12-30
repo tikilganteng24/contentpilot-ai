@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const imageFunction = readFileSync(new URL('../supabase/functions/image-generator/index.ts', import.meta.url), 'utf8');
+const imageQuotaMigration = readFileSync(new URL('../supabase/migrations/20261230045834_add_atomic_image_generation_reservations.sql', import.meta.url), 'utf8');
+const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 if (scripts.length === 0) throw new Error('No inline JavaScript block found in index.html');
 
@@ -27,7 +30,7 @@ for (const [index, match] of labels.entries()) {
 }
 
 const divTags = [...html.matchAll(/<div\b([^>]*)>/gi)];
-for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 'translateResult', 'imageResult', 'repurposeResult']) {
+for (const id of ['captionResult', 'ideasResult', 'scriptResult', 'hashResult', 'translateResult', 'imageResult', 'repurposeResult', 'repurposeResult']) {
   const resultElement = divTags.find((match) => new RegExp('\\bid=["\\x27]' + id + '["\\x27]').test(match[1]));
   if (!resultElement || !/\baria-live=["']polite["']/.test(resultElement[1])) {
     throw new Error('Generated result #' + id + ' must announce updates to assistive technology.');
@@ -42,6 +45,43 @@ const imageGeneratorGuards = [
 for (const [label, snippet] of imageGeneratorGuards) {
   if (!html.includes(snippet)) throw new Error('Image Generator guard is missing: ' + label);
 }
+const imageFrontendGuards = [
+  ['Image generation click handler', 'onclick="generateImage()"'],
+  ['Image generator request function', 'async function generateImage()'],
+  ['Image binary response handling', 'const blob=await response.blob()'],
+  ['Image download control', "download.textContent='Download PNG'"],
+  ['Image generation account-switch cancellation', 'imageGenerationEpoch++'],
+];
+for (const [label, snippet] of imageFrontendGuards) {
+  if (!html.includes(snippet)) throw new Error('Image Generator frontend guard is missing: ' + label);
+}
+
+const imageBackendGuards = [
+  ['Server-side image feature flag defaults off', 'Deno.env.get("IMAGE_GENERATION_ENABLED") !== "true"'],
+  ['One image per user per day reservation', 'reserve_ai_image_generation'],
+  ['Atomic image and shared quota completion', 'complete_ai_image_generation'],
+  ['Daily image reservation release on errors', 'releaseImage(admin, imageReservationId, userId)'],
+  ['Privacy-preserving image safety identifier', 'upstream.append("safety_identifier", await safetyIdentifier(userId))'],
+  ['Low complexity latency guard', 'upstream.append("complexity", "low")'],
+  ['Supabase free-plan provider timeout', 'AbortSignal.timeout(120_000)'],
+  ['Binary image response', 'return new Response(binary, { status: 200, headers })'],
+];
+for (const [label, snippet] of imageBackendGuards) {
+  if (!imageFunction.includes(snippet)) throw new Error('Image Generator backend guard is missing: ' + label);
+}
+if (!/\[functions\.image-generator\]\s*verify_jwt\s*=\s*true/.test(supabaseConfig)) {
+  throw new Error('Image Generator must require JWT verification.');
+}
+const imageQuotaGuards = [
+  ['Image reservation table has RLS enabled', 'alter table public.ai_image_generation_reservations enable row level security'],
+  ['Image reservations are private to service role', 'revoke all on table public.ai_image_generation_reservations from public, anon, authenticated'],
+  ['Atomic one-image daily ceiling', 'if v_used >= 1 then'],
+  ['Atomic usage event completion', "values (\n    p_user_id, 'ai_content', p_model, p_input_tokens, p_output_tokens, p_estimated_cost_usd\n  )"],
+];
+for (const [label, snippet] of imageQuotaGuards) {
+  if (!imageQuotaMigration.includes(snippet)) throw new Error('Image quota migration guard is missing: ' + label);
+}
+
 const requiredSafetyGuards = [
   ['Content tool session epoch', 'if(requestEpoch!==contentToolEpoch)return;'],
   ['Content tool active account guard', 'chatUserId!==requestUserId'],
