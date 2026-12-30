@@ -147,8 +147,11 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     await Promise.all([release(admin, reservationId, userId), releaseImage(admin, imageReservationId, userId)]);
+    if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
+      return json({ error: "Image generation exceeded the server time limit. Your reservations were released. Please try again." }, 504);
+    }
     console.error("Image provider connection failed", error);
-    return json({ error: "The image provider could not be reached. Your reserved request was released." }, 502);
+    return json({ error: "The image provider could not be reached. Your reservations were released." }, 502);
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
