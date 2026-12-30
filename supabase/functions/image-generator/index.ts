@@ -178,15 +178,23 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Could not connect to the free image provider. Your daily image allowance was restored." }, 502);
   }
 
+  const contentType = providerResponse.headers.get("content-type") ?? "";
+  const isImageResponse = contentType.toLowerCase().startsWith("image/");
+  // Some provider/CDN responses carry a usable JPEG while incorrectly returning HTTP 400.
+  // Trust the image MIME type and validate the bytes below instead of discarding that image.
+  const contentType = providerResponse.headers.get("content-type") ?? "";
+  const isImageResponse = contentType.toLowerCase().startsWith("image/");
+  // A provider may return a JPEG containing a rate-limit notice with HTTP 400.
+  // Never treat an image MIME type alone as proof that generation succeeded.
   if (!providerResponse.ok) {
     const retryAfter = parseRetryAfter(providerResponse);
     const failedStatus = providerResponse.status;
     const errorText = await providerResponse.text().catch(() => "");
     console.error("Free image provider rejected request", failedStatus, errorText.slice(0, 300));
     await admin.rpc("release_ai_image_generation", { p_reservation_id: imageReservationId, p_user_id: userId });
-    if (failedStatus === 402 || failedStatus === 429) {
+    if (failedStatus === 400 || failedStatus === 402 || failedStatus === 429) {
       return json(
-        { error: "The free image provider is busy. Please wait and try again; your daily allowance was restored.", retry_after_seconds: retryAfter },
+        { error: "The free image provider is busy or rate-limited. Please wait and try again; your daily allowance was restored.", retry_after_seconds: retryAfter },
         429,
         { "Retry-After": String(retryAfter) },
       );
@@ -197,8 +205,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The free image provider is temporarily unavailable. Your daily allowance was restored." }, 502);
   }
 
-  const contentType = providerResponse.headers.get("content-type") ?? "";
-  if (!contentType.toLowerCase().startsWith("image/")) {
+  if (!isImageResponse) {
     const unexpected = await providerResponse.text().catch(() => "");
     console.error("Free image provider returned a non-image response", contentType, unexpected.slice(0, 300));
     await admin.rpc("release_ai_image_generation", { p_reservation_id: imageReservationId, p_user_id: userId });
