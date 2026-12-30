@@ -34,7 +34,7 @@ The Image Generator uses the `image-generator` Edge Function and supports text p
 
 **Image generation currently uses the free Pollinations image endpoint.** It is limited to five generations per signed-in user per Jakarta calendar day and a shared 45-second provider cooldown. The provider may add a watermark, and prompts are sent to Pollinations. This is not a paid OpenAI image integration; provider availability, privacy terms, and output quality may vary. Do not add a paid image provider or enable paid API spending without an explicit budget and approval.
 
-The server-side quota currently allows at most one image-generation reservation per user per Jakarta calendar day, in addition to the account's shared AI allowance. It uses atomic reservation completion and records usage in the existing ledger. This request ceiling is a safety layer, not a substitute for a dollar-denominated provider spending limit.
+The server-side quota currently allows at most five image-generation reservations per user per Jakarta calendar day, in addition to a shared 45-second provider cooldown. It uses atomic reservation completion and records usage in the existing ledger. This request ceiling is a safety layer, not a substitute for a dollar-denominated provider spending limit.
 
 Generated images are returned to the browser as PNG downloads. This implementation does not yet provide a persistent image gallery or Supabase Storage history. Reference uploads and generated outputs are not saved by this app to a project-owned storage bucket.
 
