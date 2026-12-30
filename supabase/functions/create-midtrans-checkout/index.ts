@@ -15,16 +15,20 @@ const PLANS: Record<string, { usdCents: number; name: string }> = {
   business: { usdCents: 1999, name: "ContentPilot Business - 30 days" },
 };
 
-async function getUsdIdrRate(): Promise<number> {
-  const response = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR", {
+async function getUsdIdrRate(): Promise<{ rate: number; date: string }> {
+  const response = await fetch("https://api.frankfurter.dev/v2/rate/usd/idr", {
     signal: AbortSignal.timeout(8000),
     headers: { "Accept": "application/json" },
   });
   if (!response.ok) throw new Error("Exchange-rate service unavailable");
   const data = await response.json();
-  const rate = Number(data?.rates?.IDR);
+  const rate = Number(data?.rate);
+  const date = typeof data?.date === "string" ? data.date : "";
   if (!Number.isFinite(rate) || rate < 1000 || rate > 100000) throw new Error("Invalid USD/IDR exchange rate");
-  return rate;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    throw new Error("Invalid exchange-rate observation date");
+  }
+  return { rate, date };
 }
 
 function keyFromEnv(modern: string, legacy: string): string {
@@ -59,12 +63,24 @@ Deno.serve(async (req: Request) => {
   const plan = typeof body.plan === "string" ? body.plan.toLowerCase() : "";
   const selected = PLANS[plan];
   if (!selected) return reply({ error: "Choose Starter, Pro, or Business." }, 400);
-  let exchangeRate: number;
-  try { exchangeRate = await getUsdIdrRate(); }
-  catch { return reply({ error: "Live USD-to-IDR conversion is temporarily unavailable. Please try again later." }, 503); }
-  const amountIdr = Math.ceil((selected.usdCents / 100) * exchangeRate);
-
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: gateway, error: gatewayError } = await admin
+    .from("payment_provider_settings")
+    .select("enabled,currency")
+    .eq("provider", "midtrans")
+    .maybeSingle();
+  if (gatewayError || !gateway) {
+    console.error("Midtrans gateway configuration could not be read", gatewayError?.message);
+    return reply({ error: "Payment configuration is unavailable. Please try again later." }, 503);
+  }
+  if (!gateway.enabled || gateway.currency !== "IDR") {
+    return reply({ error: "Midtrans checkout is currently unavailable." }, 503);
+  }
+
+  let fx: { rate: number; date: string };
+  try { fx = await getUsdIdrRate(); }
+  catch { return reply({ error: "The latest published USD-to-IDR reference rate is temporarily unavailable. Please try again later." }, 503); }
+  const amountIdr = Math.ceil((selected.usdCents / 100) * fx.rate);
   const orderId = "CP-" + crypto.randomUUID();
   const { data: payment, error: insertError } = await admin.from("payments").insert({
     user_id: auth.user.id,
@@ -74,7 +90,9 @@ Deno.serve(async (req: Request) => {
     currency: "IDR",
     base_currency: "USD",
     base_amount_minor: selected.usdCents,
-    exchange_rate: exchangeRate,
+    exchange_rate: fx.rate,
+    exchange_rate_date: fx.date,
+    exchange_rate_source: "Frankfurter",
     status: "pending",
     expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
   }).select("id,order_id").single();
@@ -105,6 +123,7 @@ Deno.serve(async (req: Request) => {
         callbacks: { finish: origin },
         expiry: { unit: "hour", duration: 24 },
       }),
+      signal: AbortSignal.timeout(15000),
     });
   } catch {
     await admin.from("payments").update({ status: "failed", provider_status: "checkout_network_error" }).eq("id", payment.id);
@@ -125,5 +144,5 @@ Deno.serve(async (req: Request) => {
   }).eq("id", payment.id);
   if (updateError) return reply({ error: "Checkout was created but could not be saved. Contact support before retrying." }, 500);
 
-  return reply({ order_id: orderId, checkout_url: result.redirect_url, plan, base_currency: "USD", base_amount: selected.usdCents / 100, currency: "IDR", amount_idr: amountIdr, exchange_rate: exchangeRate });
+  return reply({ order_id: orderId, checkout_url: result.redirect_url, plan, base_currency: "USD", base_amount: selected.usdCents / 100, currency: "IDR", amount_idr: amountIdr, exchange_rate: fx.rate, exchange_rate_date: fx.date, exchange_rate_source: "Frankfurter" });
 });
