@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
   const tx = await response.json().catch(() => ({}));
   if (!response.ok || tx.order_id !== orderId) return json({ error: "Midtrans could not verify this order. It may have expired or not completed." }, 400);
   if (!tx.transaction_status) return json({ error: "Midtrans did not return a transaction status." }, 400);
-  if (String(tx.currency ?? "").toUpperCase() !== "IDR") return json({ error: "Payment currency does not match this IDR order." }, 400);
+  if (tx.currency != null && String(tx.currency).toUpperCase() !== "IDR") return json({ error: "Payment currency does not match this IDR order." }, 400);
   const verifiedAmount = Number(tx.gross_amount);
   if (!Number.isSafeInteger(verifiedAmount) || !Number.isSafeInteger(payment.amount_idr) || verifiedAmount !== payment.amount_idr) return json({ error: "Payment amount does not match this plan." }, 400);
 
