@@ -55,12 +55,13 @@ Negative and resilience tests:
 - PayPal refund events are signature-verified, bound to the original capture, restricted to USD, deduplicated by refund ID, and accumulated against the original amount.
 - Midtrans webhook and manual status-sync paths tolerate an omitted optional currency field but reject a supplied non-IDR currency.
 - Midtrans refund accounting treats `refund_amount` as a cumulative amount and prevents stale notifications from lowering the recorded total.
+- Midtrans webhook and manual status-sync paths calculate refunds only from individual refund records carrying `bank_confirmed_at`; an initial unconfirmed refund notification is acknowledged without revoking access.
 - Payment-processing RPCs remain service-role-only; payment, subscription, provider-settings, and webhook tables have RLS enabled.
 
 ## Release gates still open
 
 - Confirm the Midtrans environment setting and merchant readiness without initiating a real charge.
-- Complete the Sandbox test matrix and refund/reversal integration tests.
+- Complete the Sandbox test matrix and refund/reversal integration tests, including both Midtrans refund notifications (initial request and later `bank_confirmed_at` confirmation).
 - Verify the latest GitHub Pages deployment in a browser; GitHub quality validation passing does not itself prove Pages has published the latest commit.
 - Reconcile Midtrans records against the merchant settlement report before treating them as revenue.
 - Configure leaked-password protection only if the project is later upgraded to Pro or above. Do not upgrade solely to clear this warning while the project must remain on the Free plan.
