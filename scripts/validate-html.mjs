@@ -16,6 +16,8 @@ const paypalCreateFunction = readFileSync(new URL('../supabase/functions/create-
 const paypalCaptureFunction = readFileSync(new URL('../supabase/functions/capture-paypal-order/index.ts', import.meta.url), 'utf8');
 const paypalWebhookFunction = readFileSync(new URL('../supabase/functions/paypal-webhook/index.ts', import.meta.url), 'utf8');
 const paypalFoundationMigration = readFileSync(new URL('../supabase/migrations/20261230121047_add_paypal_usd_checkout_foundation.sql', import.meta.url), 'utf8');
+const paypalRefundMigration = readFileSync(new URL('../supabase/migrations/20261231082608_paypal_partial_refund_accounting.sql', import.meta.url), 'utf8');
+const refundHardeningMigration = readFileSync(new URL('../supabase/migrations/20261231084858_harden_refund_state_transitions.sql', import.meta.url), 'utf8');
 const midtransRefundMigration = readFileSync(new URL('../supabase/migrations/20261230153247_harden_midtrans_refund_amount_validation.sql', import.meta.url), 'utf8');
 const usdPricingMigration = readFileSync(new URL('../supabase/migrations/20261230090904_add_usd_base_pricing_and_gateway_settings.sql', import.meta.url), 'utf8');
 const dynamicIdrMigration = readFileSync(new URL('../supabase/migrations/20261230091718_allow_dynamic_idr_checkout_amounts.sql', import.meta.url), 'utf8');
@@ -197,9 +199,9 @@ for (const [label, snippet] of [
 if (!midtransWebhookFunction.includes('sha512Hex(orderId + statusCode + grossAmount + signatureKey)') ||
     !midtransWebhookFunction.includes('process_midtrans_notification') ||
     !midtransWebhookFunction.includes('p_refund_amount: refundAmount') ||
-    !midtransWebhookFunction.includes('String(verified.currency ?? "").toUpperCase() !== "IDR"') ||
+    !midtransWebhookFunction.includes('verified.currency != null && String(verified.currency).toUpperCase() !== "IDR"') ||
     !syncPaymentFunction.includes('p_refund_amount: refundAmount') ||
-    !syncPaymentFunction.includes('String(tx.currency ?? "").toUpperCase() !== "IDR"') ||
+    !syncPaymentFunction.includes('tx.currency != null && String(tx.currency).toUpperCase() !== "IDR"') ||
     !midtransWebhookFunction.includes('/v2/')) {
   throw new Error('Midtrans webhook must validate its signature, re-check transaction status, and process idempotently.');
 }
@@ -227,7 +229,7 @@ if (!html.includes("const date=document.createElement('span');date.className='sm
 for (const [label, source, snippets] of [
   ['PayPal order creation', paypalCreateFunction, ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'intent:"CAPTURE"', 'currency:"USD"', 'payment_provider_settings']],
   ['PayPal order capture', paypalCaptureFunction, ['authData.user.id', 'amount_minor', 'amount_currency', 'process_paypal_payment_event', 'status!=="COMPLETED"']],
-  ['PayPal webhook', paypalWebhookFunction, ['verify-webhook-signature', 'verification_status!=="SUCCESS"', 'process_paypal_payment_event', 'PAYMENT.CAPTURE.COMPLETED']],
+  ['PayPal webhook', paypalWebhookFunction, ['verify-webhook-signature', 'verification_status!=="SUCCESS"', 'process_paypal_payment_event', 'process_paypal_refund_event', 'PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.CAPTURE.COMPLETED']],
 ]) {
   for (const snippet of snippets) if (!source.includes(snippet)) throw new Error(label + ' guard missing: ' + snippet);
 }
@@ -242,3 +244,27 @@ for (const snippet of [
 }
 
 console.log('Validated ' + scripts.length + ' inline script block(s), ' + ids.length + ' unique IDs, and required chat/dashboard elements.');
+
+
+for (const [label, source, snippets] of [
+  ['PayPal partial-refund schema', paypalRefundMigration, [
+    'refunded_amount_minor integer not null default 0',
+    'payments_refunded_amount_minor_check',
+    'process_paypal_refund_event',
+    'grant execute on function public.process_paypal_refund_event(text,text,text,text,integer) to service_role',
+  ]],
+  ['Refund state hardening migration', refundHardeningMigration, [
+    'PAYMENT.CAPTURE.REFUNDED',
+    "v_payment.status not in ('paid','partially_refunded')",
+    "greatest(coalesce(refunded_amount_idr,0), coalesce(v_refund_amount, amount_idr))",
+  ]],
+]) {
+  for (const snippet of snippets) {
+    if (!source.includes(snippet)) throw new Error(label + ' guard missing: ' + snippet);
+  }
+}
+if (!paypalWebhookFunction.includes('provider_transaction_id!==captureId') ||
+    !paypalWebhookFunction.includes('Math.round(refundAmount*100)') ||
+    !paypalWebhookFunction.includes('related_ids?.capture_id')) {
+  throw new Error('PayPal refund webhook must bind the refund to the original USD capture.');
+}
