@@ -216,10 +216,10 @@ if (html.includes('checkoutMarket') ||
     !html.includes("create-midtrans-checkout") ||
     !html.includes("create-paypal-order") ||
     !html.includes("capture-paypal-order") ||
-    !html.includes("Test PayPal Sandbox") ||
-    !html.includes("PayPal is connected in Sandbox for testing only") ||
+    !html.includes("Pay with PayPal") ||
+    !html.includes("PayPal Live checkout is enabled; PayPal payments are real charges") ||
     !html.includes("Final amount is recalculated securely at checkout")) {
-  throw new Error('Checkout UI must retain Midtrans IDR and expose the PayPal Sandbox test flow without implying live PayPal checkout.');
+  throw new Error('Checkout UI must retain Midtrans IDR and clearly identify PayPal Live checkout as real payments.');
 }
 if (!html.includes("const date=document.createElement('span');date.className='small';")) {
   throw new Error('Billing history must create its payment date element before rendering.');
