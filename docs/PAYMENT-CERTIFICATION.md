@@ -9,7 +9,10 @@ Last reviewed: 2026-12-31.
 - PayPal provider setting: enabled, USD. The deployed PayPal order, capture, and webhook functions are explicitly pinned to **Sandbox**. No PayPal Live requests are made by these functions.
 - One successful PayPal Sandbox Pro payment has been recorded. This is a smoke test, not full certification.
 - Existing Midtrans payment rows are present, but database rows alone do not prove merchant settlement or production readiness.
-- All public application tables have Row Level Security enabled.
+- All 14 public application tables have Row Level Security enabled; client policies restrict customer data to its owner and deny direct access to payment-provider settings, webhook events, and quota-reservation tables.
+- Security Advisor reports no critical findings. Its only current warning is leaked-password protection, which requires a paid Supabase tier and is intentionally skipped.
+- All nine active Supabase Edge Functions were rechecked and their deployed source matched the GitHub repository exactly.
+- Seven local Midtrans refund-helper logic checks passed, including unconfirmed, partial, full, mixed, malformed, and over-original refund cases.
 - GitHub Actions quality validation passed after the payment-function and migration source synchronization.
 - Supabase Security Advisor still reports leaked-password protection disabled. Supabase documents this as Pro-plan-and-above; the project is Free, so this gate is intentionally skipped rather than upgrading or claiming it is enabled.
 - No live payment or refund test was initiated during this review.
