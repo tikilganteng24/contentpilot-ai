@@ -7,8 +7,10 @@ async function getToken(base:string,id:string,secret:string){const r=await fetch
 function extractCapture(order:any){const pu=order.purchase_units?.[0],cap=pu?.payments?.captures?.[0];return {capture:cap,amount:String(cap?.amount?.value??pu?.amount?.value??""),currency:String(cap?.amount?.currency_code??pu?.amount?.currency_code??"")};}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return reply({error:"Method not allowed"},405);
- const url=Deno.env.get("SUPABASE_URL")??"",pub=keyFromEnv("SUPABASE_PUBLISHABLE_KEYS","SUPABASE_ANON_KEY"),svc=keyFromEnv("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY"),id=Deno.env.get("PAYPAL_CLIENT_ID")??"",secret=Deno.env.get("PAYPAL_CLIENT_SECRET")??"";
- if(!url||!pub||!svc||!id||!secret)return reply({error:"PayPal is not configured."},503);
+ const url=Deno.env.get("SUPABASE_URL")??"",pub=keyFromEnv("SUPABASE_PUBLISHABLE_KEYS","SUPABASE_ANON_KEY"),svc=keyFromEnv("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY");
+ const mode="sandbox",live=mode==="live",id=Deno.env.get(live?"PAYPAL_LIVE_CLIENT_ID":"PAYPAL_CLIENT_ID")??"",secret=Deno.env.get(live?"PAYPAL_LIVE_CLIENT_SECRET":"PAYPAL_CLIENT_SECRET")??"";
+ if(!["sandbox","live"].includes(mode))return reply({error:"PAYPAL_MODE must be sandbox or live."},503);
+ if(!url||!pub||!svc||!id||!secret)return reply({error:live?"PayPal Live credentials are not configured.":"PayPal Sandbox credentials are not configured."},503);
  const auth=req.headers.get("Authorization")??"",jwt=auth.startsWith("Bearer ")?auth.slice(7):"";if(!jwt)return reply({error:"Please sign in first."},401);
  const userClient=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false}}),{data:authData,error:authError}=await userClient.auth.getUser(jwt);
  if(authError||!authData.user)return reply({error:"Your session is invalid."},401);
@@ -19,10 +21,10 @@ Deno.serve(async(req:Request)=>{
  if(paymentError||!payment||!payment.provider_order_id)return reply({error:"PayPal order not found for your account."},404);
  if(payment.status==="paid")return reply({ok:true,status:"COMPLETED",message:"Payment is already recorded."});
  if(payment.status!=="pending"||payment.currency!=="USD"||payment.amount_currency!=="USD")return reply({error:"This PayPal order is not payable."},409);
- const sandbox=true,base=sandbox?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com";
+ const base=live?"https://api-m.paypal.com":"https://api-m.sandbox.paypal.com";
  try{
   const access=await getToken(base,id,secret);
-  const response=await fetch(base+"/v2/checkout/orders/"+encodeURIComponent(payment.provider_order_id)+"/capture",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json","PayPal-Request-Id":localOrder+"-capture","Prefer":"return=representation"},body:"{}",signal:AbortSignal.timeout(15000)});
+  const response=await fetch(base+"/v2/checkout/orders/"+encodeURIComponent(payment.provider_order_id)+"/capture",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json","PayPal-Request-Id":"cp-capture-"+payment.provider_order_id,"Prefer":"return=representation"},body:"{}",signal:AbortSignal.timeout(15000)});
   const result=await response.json().catch(()=>({}));
   if(!response.ok&&result?.details?.[0]?.issue!=="ORDER_ALREADY_CAPTURED")return reply({error:"PayPal could not capture this payment. Check the order status before retrying."},502);
   let verified=result;
