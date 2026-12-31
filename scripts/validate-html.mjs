@@ -214,6 +214,13 @@ if (!midtransWebhookFunction.includes('AbortSignal.timeout(10000)') ||
     !syncPaymentFunction.includes('AbortSignal.timeout(10000)')) {
   throw new Error('Midtrans webhook and manual status sync must have bounded provider requests.');
 }
+for (const [label, source] of [['Midtrans webhook', midtransWebhookFunction], ['Midtrans manual sync', syncPaymentFunction]]) {
+  if (!source.includes('function confirmedMidtransRefunds') ||
+      !source.includes('refund.bank_confirmed_at') ||
+      !source.includes('awaiting_bank_confirmation')) {
+    throw new Error(label + ' must wait for bank-confirmed refund details before changing access.');
+  }
+}
 if (html.includes('checkoutMarket') ||
     !html.includes("create-midtrans-checkout") ||
     !html.includes("create-paypal-order") ||
