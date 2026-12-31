@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
   if (!verified.transaction_status) {
     return responseJson({ error: "Midtrans did not return a transaction status." }, 400);
   }
-  if (String(verified.currency ?? "").toUpperCase() !== "IDR") {
+  if (verified.currency != null && String(verified.currency).toUpperCase() !== "IDR") {
     return responseJson({ error: "Payment currency does not match this IDR order." }, 400);
   }
 
