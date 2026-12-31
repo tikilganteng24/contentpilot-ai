@@ -7,14 +7,16 @@ const PLANS: Record<string,{cents:number,name:string}> = { starter:{cents:399,na
 function keyFromEnv(modern:string,legacy:string) { const v=Deno.env.get(modern); if(v){try{const p=JSON.parse(v);if(p.default)return p.default;}catch{}} return Deno.env.get(legacy)??""; }
 async function paypalToken(base:string,id:string,secret:string) {
  const r=await fetch(base+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+btoa(id+":"+secret),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials",signal:AbortSignal.timeout(10000)});
- const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token)throw new Error("PayPal authentication failed"); return j.access_token as string;
+ const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token){const code=typeof j.error==="string"?j.error:"unknown_error";throw new Error("PayPal OAuth rejected credentials (HTTP "+r.status+"; "+code+")");} return j.access_token as string;
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
  const url=Deno.env.get("SUPABASE_URL")??"",pub=keyFromEnv("SUPABASE_PUBLISHABLE_KEYS","SUPABASE_ANON_KEY"),svc=keyFromEnv("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY");
- const clientId=Deno.env.get("PAYPAL_CLIENT_ID")??"",clientSecret=Deno.env.get("PAYPAL_CLIENT_SECRET")??"";
- if(!url||!pub||!svc||!clientId||!clientSecret)return reply({error:"PayPal sandbox credentials are not configured yet."},503);
+ const mode="sandbox";
+ const live=mode==="live",clientId=Deno.env.get(live?"PAYPAL_LIVE_CLIENT_ID":"PAYPAL_CLIENT_ID")??"",clientSecret=Deno.env.get(live?"PAYPAL_LIVE_CLIENT_SECRET":"PAYPAL_CLIENT_SECRET")??"";
+ if(!["sandbox","live"].includes(mode))return reply({error:"PAYPAL_MODE must be sandbox or live."},503);
+ if(!url||!pub||!svc||!clientId||!clientSecret)return reply({error:live?"PayPal Live credentials are not configured.":"PayPal Sandbox credentials are not configured."},503);
  const auth=req.headers.get("Authorization")??"",token=auth.startsWith("Bearer ")?auth.slice(7):"";
  if(!token)return reply({error:"Please sign in first."},401);
  const userClient=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -27,8 +29,7 @@ Deno.serve(async(req:Request)=>{
  const {data:settings,error:settingsError}=await admin.from("payment_provider_settings").select("enabled,currency").eq("provider","paypal").maybeSingle();
  if(settingsError||!settings)return reply({error:"PayPal configuration is unavailable."},503);
  if(!settings.enabled||settings.currency!=="USD")return reply({error:"International USD checkout is not enabled yet."},503);
- const sandbox=true; // Keep all checkout and webhook traffic in Sandbox until explicitly promoted to Live.
- const base=sandbox?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com";
+ const base=live?"https://api-m.paypal.com":"https://api-m.sandbox.paypal.com";
  const localOrder="CP-"+crypto.randomUUID(),amount=(selected.cents/100).toFixed(2);
  const {data:payment,error:insertError}=await admin.from("payments").insert({
   user_id:authData.user.id,provider:"paypal",order_id:localOrder,plan,amount_idr:null,currency:"USD",
