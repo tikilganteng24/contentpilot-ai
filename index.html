@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="Create captions, content ideas, video scripts, hashtags, translations, content repurposing and AI images with ContentPilot AI.">
+<meta name="description" content="Create content with ContentPilot AI, order AI video packages, and explore custom Gemini, GPT and Claude website integrations.">
 <meta name="theme-color" content="#0b1020">
 <title>ContentPilot AI</title>
 <style>
@@ -240,11 +240,11 @@ async function copyInquiryText(text,successMessage){
 }
 function copyVideoOrder(packageId){
   const item=videoPackageOrders[packageId];if(!item)return;
-  const message="Halo, saya ingin memesan "+item.name+".\\nHarga: "+item.price+"\\nDurasi: "+item.duration+"\\nVersi: "+item.versions+"\\nRevisi: "+item.revisions+"\\nEstimasi pengerjaan: "+item.delivery+"\\n\\nMohon info proses dan langkah selanjutnya. Terima kasih.";
+  const message="Halo, saya ingin memesan "+item.name+".\nHarga: "+item.price+"\nDurasi: "+item.duration+"\nVersi: "+item.versions+"\nRevisi: "+item.revisions+"\nEstimasi pengerjaan: "+item.delivery+"\n\nMohon info proses dan langkah selanjutnya. Terima kasih.";
   copyInquiryText(message,"Rincian "+item.name+" sudah disalin. Kirim pesan ini melalui WhatsApp atau kanal kontak Anda untuk melanjutkan pesanan.");
 }
 function copyAIIntegrationInquiry(){
-  const message="Halo, saya tertarik menambahkan AI ke website.\\nProvider/model yang diminati: Gemini / OpenAI GPT / Anthropic Claude / lainnya.\\nKebutuhan fitur: [jelaskan kebutuhan].\\nWebsite/teknologi: [isi bila sudah ada].\\nMohon konsultasi ruang lingkup, biaya pengembangan, dan estimasi biaya API.";
+  const message="Halo, saya tertarik menambahkan AI ke website.\nProvider/model yang diminati: Gemini / OpenAI GPT / Anthropic Claude / lainnya.\nKebutuhan fitur: [jelaskan kebutuhan].\nWebsite/teknologi: [isi bila sudah ada].\nMohon konsultasi ruang lingkup, biaya pengembangan, dan estimasi biaya API.";
   copyInquiryText(message,"Template permintaan integrasi AI sudah disalin. Lengkapi detail proyek lalu kirim melalui kanal kontak Anda.");
 }
 
