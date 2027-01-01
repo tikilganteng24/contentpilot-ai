@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="Create content with ContentPilot AI, order AI video packages, and explore custom Gemini, GPT and Claude website integrations.">
+<meta name="description" content="Create captions, content ideas, video scripts, hashtags, translations, content repurposing and AI images with ContentPilot AI.">
 <meta name="theme-color" content="#0b1020">
 <title>ContentPilot AI</title>
 <style>
@@ -44,39 +44,6 @@ button:focus:not(:focus-visible){outline:none}
 .billing-row span{color:#9ca9c2}
 .billing-empty{padding:12px;background:#0d1629;border-radius:10px;color:#9ca9c2;font-size:13px}
 </style>
-
-<style>
-.video-service-hero{padding:22px 18px;margin:0 0 18px;border:1px solid #5142a8;border-radius:18px;background:radial-gradient(ellipse at top right,rgba(124,108,255,.24),transparent 55%),linear-gradient(145deg,#121b33,#0d1427);text-align:center}
-.video-service-kicker{display:inline-block;padding:6px 11px;border:1px solid #6d60ff;border-radius:999px;color:#c9c2ff;font-size:11px;font-weight:800;letter-spacing:.12em}
-.video-service-hero h2{font-size:clamp(25px,5vw,38px);margin:13px 0 8px;letter-spacing:.02em}
-.video-service-hero h2 span{color:#d17bff}
-.video-service-hero p{color:#c3cde3;line-height:1.6;margin:0 auto;max-width:650px}
-.video-package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
-.video-package{position:relative;display:flex;flex-direction:column;min-width:0;background:linear-gradient(180deg,#121d35,#0c1427);border:1px solid var(--package-accent);border-radius:17px;padding:16px;box-shadow:0 0 18px color-mix(in srgb,var(--package-accent) 22%,transparent)}
-.video-package h3{font-size:17px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px;color:var(--package-accent)}
-.video-package .package-duration{color:#c6d0e5;font-size:12px;margin:0 0 12px}
-.video-package ul{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:9px;flex:1}
-.video-package li{font-size:13px;line-height:1.4;color:#edf1ff;display:flex;gap:8px;align-items:flex-start}
-.video-package li:before{content:"✓";font-weight:900;color:var(--package-accent);flex:none}
-.video-package .package-price{font-size:clamp(22px,3vw,28px);font-weight:900;letter-spacing:-.03em;color:#fff;margin:7px 0 4px;white-space:nowrap}
-.video-package .package-delivery{color:#aab6d0;font-size:12px;margin:0 0 12px}
-.video-package button{width:100%;background:var(--package-accent);color:#08101d}
-.video-included{margin:16px 0 24px;padding:16px;border:1px solid #2a8bff;border-radius:15px;background:linear-gradient(120deg,rgba(18,61,115,.22),rgba(22,20,58,.45));text-align:center}
-.video-included strong{display:block;color:#d8eaff;margin-bottom:9px;font-size:14px}
-.video-included p{margin:0;color:#c5d2e8;font-size:13px;line-height:1.7}
-.video-order-note{font-size:12px;color:#aebbd3;line-height:1.5;margin:10px 2px 24px}
-.ai-integration-card{border:1px solid #7554c7;border-radius:18px;padding:20px;background:radial-gradient(ellipse at top right,rgba(180,72,255,.18),transparent 55%),linear-gradient(145deg,#17152d,#10182b);box-shadow:0 0 22px rgba(140,85,255,.14)}
-.ai-integration-card h2{margin:0 0 8px;font-size:21px}
-.ai-integration-card>p{color:#c1cbe0;font-size:13px;line-height:1.6}
-.ai-provider-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
-.ai-provider{padding:13px 9px;border:1px solid #4a426a;border-radius:12px;background:rgba(8,14,30,.65);text-align:center}
-.ai-provider strong{display:block;font-size:14px;color:#fff}
-.ai-provider span{display:block;color:#aeb9d2;font-size:11px;margin-top:4px}
-.ai-integration-points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:15px 0}
-.ai-integration-point{padding:11px;border-radius:10px;background:#0c1427;border:1px solid #2b3651;color:#d3ddf1;font-size:12px;line-height:1.5}
-.ai-integration-card button{width:100%;background:#a978ff;color:#100b20}
-@media(max-width:720px){.video-package-grid{grid-template-columns:1fr}.video-package{padding:17px}.video-package .package-price{font-size:28px}.ai-provider-grid{grid-template-columns:1fr}.ai-integration-points{grid-template-columns:1fr}}
-</style>
 </head>
 <body>
 <header><div class="brand">Content<span>Pilot</span> AI 🚀</div><p>Your creative partner for better content.</p></header>
@@ -87,7 +54,7 @@ button:focus:not(:focus-visible){outline:none}
 <button class="tab" onclick="showTab('dashboard',this)">📊 Dashboard</button><button class="tab active" onclick="showTab('caption',this)">✍️ Caption</button><button class="tab" onclick="showTab('ideas',this)">💡 Ideas</button>
 <button class="tab" onclick="showTab('script',this)">🎬 Scripts</button><button class="tab" onclick="showTab('hashtags',this)">#️⃣ Hashtags</button>
 <button class="tab" onclick="showTab('translate',this)">🌐 Translate</button><button class="tab" onclick="showTab('calendar',this)">📅 Calendar</button>
-<button class="tab" onclick="showTab('videoServices',this)">🎥 Video AI & Integrations</button><button class="tab" onclick="showTab('chat',this)">🤖 Real Million Dollar Chat</button><button class="tab" onclick="showTab('imageGenerator',this)">🖼️ Image Generator</button><button class="tab" onclick="showTab('repurposer',this)">♻️ Content Repurposer</button><button class="tab" id="plansTab" onclick="showTab('plans',this)">⭐ Plans</button>
+<button class="tab" onclick="showTab('chat',this)">🤖 Real Million Dollar Chat</button><button class="tab" onclick="showTab('imageGenerator',this)">🖼️ Image Generator</button><button class="tab" onclick="showTab('repurposer',this)">♻️ Content Repurposer</button><button class="tab" id="plansTab" onclick="showTab('plans',this)">⭐ Plans</button>
 </div>
 <section id="dashboard" class="section"><div class="card">
 <div class="dashboard-top"><div><h2>Account Dashboard 📊</h2><p id="dashboardGreeting">Your plan and AI usage at a glance.</p></div><button type="button" class="secondary" id="refreshDashboardButton">↻ Refresh</button></div>
@@ -144,54 +111,6 @@ button:focus:not(:focus-visible){outline:none}
 <p id="imageGeneratorStatus" class="small" role="status" aria-live="polite">Free image generation: 5 images per signed-in account per Jakarta day. The free provider adds its watermark and allows one generation every 45 seconds across the app. Reference-image editing and advanced quality controls are not available in this free version.</p>
 <div id="imageResult" class="result" aria-live="polite" aria-atomic="true">Your generated image will appear here.</div>
 </div></section>
-
-<section id="videoServices" class="section">
-<div class="video-service-hero">
-<span class="video-service-kicker">CONTENTPILOT AI CREATIVE SERVICES</span>
-<h2>PAKET VIDEO <span>AI</span></h2>
-<p>Video kreatif, sinematik, dan profesional untuk kebutuhan konten Anda. Pilih paket yang sesuai dengan cerita dan target video Anda.</p>
-</div>
-<div class="video-package-grid" aria-label="Paket Video AI">
-<article class="video-package" style="--package-accent:#35b9ff">
-<h3>Basic</h3><p class="package-duration">Video singkat untuk kebutuhan konten harian</p>
-<ul><li>Durasi video: 15 detik</li><li>1 versi video</li><li>1 revisi</li><li>Subtitle</li><li>Musik & efek suara</li><li>Visual AI, editing, dan file akhir MP4</li></ul>
-<div class="package-price">Rp149.000</div><p class="package-delivery">Estimasi pengerjaan: 3 hari</p>
-<button type="button" onclick="copyVideoOrder('basic')">Pesan Basic</button>
-</article>
-<article class="video-package" style="--package-accent:#c16cff">
-<h3>Standard</h3><p class="package-duration">Lebih banyak variasi dan sentuhan sinematik</p>
-<ul><li>Durasi video: 30 detik</li><li>2 versi video</li><li>2 revisi</li><li>Ide & naskah video</li><li>Subtitle dan efek visual</li><li>Color grading basic</li><li>Visual AI, editing, dan file akhir MP4</li></ul>
-<div class="package-price">Rp349.000</div><p class="package-delivery">Estimasi pengerjaan: 4 hari</p>
-<button type="button" onclick="copyVideoOrder('standard')">Pesan Standard</button>
-</article>
-<article class="video-package" style="--package-accent:#ffc84a">
-<h3>Premium</h3><p class="package-duration">Produksi lebih lengkap untuk cerita yang lebih kuat</p>
-<ul><li>Durasi video: 60 detik</li><li>3 versi video</li><li>3 revisi</li><li>Ide & naskah dengan storytelling</li><li>Subtitle dan efek visual lebih lengkap</li><li>Premium color grading</li><li>Thumbnail</li><li>Visual AI, editing, dan file akhir MP4</li></ul>
-<div class="package-price">Rp799.000</div><p class="package-delivery">Estimasi pengerjaan: 5 hari</p>
-<button type="button" onclick="copyVideoOrder('premium')">Pesan Premium</button>
-</article>
-</div>
-<div class="video-included"><strong>SEMUA PAKET TERMASUK</strong><p>Visual AI &nbsp;•&nbsp; Musik dan efek suara &nbsp;•&nbsp; Subtitle &nbsp;•&nbsp; Editing video &nbsp;•&nbsp; File akhir MP4</p></div>
-<p class="video-order-note">Tombol pesan menyalin ringkasan pesanan agar dapat Anda kirim melalui WhatsApp atau kanal kontak pilihan. Pesanan belum dikirim atau dibayar melalui website ini.</p>
-<div class="ai-integration-card">
-<h2>Tambahkan AI ke Website Anda ✨</h2>
-<p>Ingin website Anda memiliki chatbot, asisten pelanggan, penulis konten, atau fitur AI khusus? Kami dapat membantu mengintegrasikan model AI melalui API resmi sesuai kebutuhan proyek.</p>
-<div class="ai-provider-grid">
-<div class="ai-provider"><strong>Google Gemini</strong><span>AI multimodal & assistant</span></div>
-<div class="ai-provider"><strong>OpenAI GPT</strong><span>Chat, reasoning & content tools</span></div>
-<div class="ai-provider"><strong>Anthropic Claude</strong><span>Writing & long-context assistant</span></div>
-</div>
-<div class="ai-integration-points">
-<div class="ai-integration-point">✓ Chatbot dan customer support di website</div>
-<div class="ai-integration-point">✓ AI content writer dan workflow otomatis</div>
-<div class="ai-integration-point">✓ Pilihan satu model atau multi-model</div>
-<div class="ai-integration-point">✓ API key disimpan aman di server</div>
-</div>
-<p><strong>Catatan biaya:</strong> Integrasi dan pengembangan dapat dihitung berdasarkan ruang lingkup proyek. Biaya pemakaian API dari penyedia model (jika ada) dibayar terpisah sesuai penggunaan dan akun billing penyedia. Langganan aplikasi seperti ChatGPT Plus, Google AI Pro, atau Claude Pro tidak otomatis mencakup API untuk website.</p>
-<button type="button" onclick="copyAIIntegrationInquiry()">Salin Permintaan Integrasi AI</button>
-</div>
-</section>
-
 <section id="plans" class="section"><p class="small">Indonesia checkout through Midtrans (IDR) is temporarily hidden until production credentials and webhooks are verified. PayPal Sandbox is available for testing only; Sandbox payments are not real charges. USD prices: Starter $3.99 · Pro $9.99 · Business $19.99.</p>
 <p class="small" id="pricingRateNote" aria-live="polite">Prices are being prepared…</p>
 <div class="card"><h2>Free Plan</h2><div class="price">Rp0 <span class="small">/ month</span></div><div class="features">✓ 20 AI requests per day (shared across chat and content tools)<br>✓ Basic content tools<br>✓ Simple planning</div></div>
@@ -219,35 +138,6 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{authEventVersion++;updat
 const initialAuthVersion=authEventVersion;
 supabaseClient.auth.getSession().then(({data,error})=>{if(error)throw error;if(authEventVersion===initialAuthVersion)updateAuth(data.session);}).catch(error=>{console.error('Initial session check failed',error);if(authEventVersion===initialAuthVersion)authStatus.textContent='Could not verify your sign-in yet. Please refresh and try again.';});
 function showTab(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');if(id==='chat')loadLatestChat();if(id==='dashboard')loadDashboard();}
-
-const videoPackageOrders={
-  basic:{name:"Paket Video AI Basic",price:"Rp149.000",duration:"15 detik",versions:"1 versi",revisions:"1 revisi",delivery:"3 hari"},
-  standard:{name:"Paket Video AI Standard",price:"Rp349.000",duration:"30 detik",versions:"2 versi",revisions:"2 revisi",delivery:"4 hari"},
-  premium:{name:"Paket Video AI Premium",price:"Rp799.000",duration:"60 detik",versions:"3 versi",revisions:"3 revisi",delivery:"5 hari"}
-};
-async function copyInquiryText(text,successMessage){
-  try{
-    if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("Clipboard unavailable");
-    await navigator.clipboard.writeText(text);
-    alert(successMessage);
-  }catch(error){
-    const field=document.createElement("textarea");
-    field.value=text;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";
-    document.body.appendChild(field);field.select();
-    const copied=document.execCommand("copy");field.remove();
-    alert(copied?successMessage:"Copy is unavailable on this browser. Please select and copy the request text manually.");
-  }
-}
-function copyVideoOrder(packageId){
-  const item=videoPackageOrders[packageId];if(!item)return;
-  const message="Halo, saya ingin memesan "+item.name+".\nHarga: "+item.price+"\nDurasi: "+item.duration+"\nVersi: "+item.versions+"\nRevisi: "+item.revisions+"\nEstimasi pengerjaan: "+item.delivery+"\n\nMohon info proses dan langkah selanjutnya. Terima kasih.";
-  copyInquiryText(message,"Rincian "+item.name+" sudah disalin. Kirim pesan ini melalui WhatsApp atau kanal kontak Anda untuk melanjutkan pesanan.");
-}
-function copyAIIntegrationInquiry(){
-  const message="Halo, saya tertarik menambahkan AI ke website.\nProvider/model yang diminati: Gemini / OpenAI GPT / Anthropic Claude / lainnya.\nKebutuhan fitur: [jelaskan kebutuhan].\nWebsite/teknologi: [isi bila sudah ada].\nMohon konsultasi ruang lingkup, biaya pengembangan, dan estimasi biaya API.";
-  copyInquiryText(message,"Template permintaan integrasi AI sudah disalin. Lengkapi detail proyek lalu kirim melalui kanal kontak Anda.");
-}
-
 function output(id,text){document.getElementById(id).textContent=text;}
 async function fetchWithTimeout(url,options,timeoutMs=90000){
   const controller=new AbortController();
