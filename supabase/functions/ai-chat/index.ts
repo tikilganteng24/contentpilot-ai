@@ -60,13 +60,13 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = keyFromEnv("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
   const serviceKey = keyFromEnv("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
-  const openaiKey = Deno.env.get("OPENAI_API_KEY");
+  const groqKey = Deno.env.get("GROQ_API_KEY");
 
   if (!supabaseUrl || !anonKey || !serviceKey) {
     return json({ error: "Server configuration is incomplete." }, 500);
   }
-  if (!openaiKey) {
-    return json({ error: "AI service is not configured yet. Add the OPENAI_API_KEY secret in Supabase." }, 503);
+  if (!groqKey) {
+    return json({ error: "AI service is not configured yet. Add the GROQ_API_KEY secret in Supabase Edge Function Secrets." }, 503);
   }
 
   const authHeader = req.headers.get("Authorization") ?? "";
@@ -190,16 +190,16 @@ Deno.serve(async (req: Request) => {
 
   let aiResponse: Response;
   try {
-    aiResponse = await fetch("https://api.openai.com/v1/responses", {
+    aiResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${openaiKey}`,
+        "Authorization": `Bearer ${groqKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-6-luna",
-        input,
-        max_output_tokens: 1200,
+        model: "openai/gpt-oss-20b",
+        messages: input,
+        max_completion_tokens: 1200,
       }),
       signal: AbortSignal.timeout(70_000),
     });
@@ -215,32 +215,27 @@ Deno.serve(async (req: Request) => {
   const result = await aiResponse.json().catch(() => ({}));
   if (!aiResponse.ok) {
     await releaseReservation(admin, reservationId, userId);
-    console.error("OpenAI API error", aiResponse.status, result?.error?.code ?? "unknown");
+    console.error("Groq API error", aiResponse.status, result?.error?.code ?? "unknown");
     return json({ error: "The AI request failed. Please check the API account and try again." }, 502);
   }
 
-  let reply = typeof result.output_text === "string" ? result.output_text : "";
-  if (!reply && Array.isArray(result.output)) {
-    reply = result.output
-      .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
-      .filter((part: any) => part.type === "output_text" && typeof part.text === "string")
-      .map((part: any) => part.text)
-      .join("\n");
-  }
+  const reply = typeof result.choices?.[0]?.message?.content === "string"
+    ? result.choices[0].message.content.trim()
+    : "";
 
   if (!reply) {
     await releaseReservation(admin, reservationId, userId);
     return json({ error: "The AI returned an empty response. Please try again." }, 502);
   }
 
-  const inputTokens = safeTokenCount(result.usage?.input_tokens);
-  const outputTokens = safeTokenCount(result.usage?.output_tokens);
+  const inputTokens = safeTokenCount(result.usage?.prompt_tokens);
+  const outputTokens = safeTokenCount(result.usage?.completion_tokens);
   const estimatedCost = Math.max(0, (inputTokens * 0.10 + outputTokens * 0.50) / 1_000_000);
 
   const { data: completed, error: completionError } = await admin.rpc("complete_ai_chat_reservation", {
     p_reservation_id: reservationId,
     p_user_id: userId,
-    p_model: "gpt-6-luna",
+    p_model: "openai/gpt-oss-20b",
     p_input_tokens: inputTokens,
     p_output_tokens: outputTokens,
     p_estimated_cost_usd: estimatedCost,
@@ -264,7 +259,7 @@ Deno.serve(async (req: Request) => {
       user_id: userId,
       role: "assistant",
       content: reply,
-      model: "gpt-6-luna",
+      model: "openai/gpt-oss-20b",
       input_tokens: inputTokens,
       output_tokens: outputTokens,
     },
